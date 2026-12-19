@@ -39,6 +39,8 @@ class KaragarJobCard extends StatelessWidget {
           child: Column(
             children: [
               _buildHeader(),
+              if (job.meltingRange?.trim().isNotEmpty == true)
+                _buildMeltingRange(job.meltingRange!.trim()),
               const Divider(height: 1, color: GoldCraftColors.divider),
               _buildGoldInfo(),
               const Divider(height: 1, color: GoldCraftColors.divider),
@@ -189,6 +191,42 @@ class KaragarJobCard extends StatelessWidget {
                     ),
                   ),
                 ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMeltingRange(String meltingRange) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.thermostat_outlined,
+            size: 18,
+            color: GoldCraftColors.jewelryGoldDark,
+          ),
+          const SizedBox(width: 8),
+          const Text(
+            'Melting Range',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: GoldCraftColors.textSecondary,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              meltingRange,
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: GoldCraftColors.charcoal,
               ),
             ),
           ),

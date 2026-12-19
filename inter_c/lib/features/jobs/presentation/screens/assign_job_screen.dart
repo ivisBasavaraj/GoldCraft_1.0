@@ -22,6 +22,7 @@ class AssignJobScreen extends ConsumerStatefulWidget {
 class _AssignJobScreenState extends ConsumerState<AssignJobScreen> {
   final _formKey = GlobalKey<FormState>();
   final _titleCtrl = TextEditingController();
+  final _meltingRangeCtrl = TextEditingController();
   final _notesCtrl = TextEditingController();
 
   String? _selectedKaragarId;
@@ -39,6 +40,7 @@ class _AssignJobScreenState extends ConsumerState<AssignJobScreen> {
   @override
   void dispose() {
     _titleCtrl.dispose();
+    _meltingRangeCtrl.dispose();
     _notesCtrl.dispose();
     super.dispose();
   }
@@ -77,6 +79,8 @@ class _AssignJobScreenState extends ConsumerState<AssignJobScreen> {
         'title': _titleCtrl.text.trim(),
         'karagarId': _selectedKaragarId,
         'dueDate': _dueDate.toIso8601String(),
+        if (_meltingRangeCtrl.text.trim().isNotEmpty)
+          'meltingRange': _meltingRangeCtrl.text.trim(),
         if (_notesCtrl.text.trim().isNotEmpty) 'notes': _notesCtrl.text.trim(),
       });
       if (!mounted) return;
@@ -119,6 +123,17 @@ class _AssignJobScreenState extends ConsumerState<AssignJobScreen> {
                   icon: Icons.work_outline_rounded),
               validator: (v) =>
                   (v == null || v.trim().isEmpty) ? 'Required' : null,
+            ),
+            const SizedBox(height: 20),
+
+            TextFormField(
+              controller: _meltingRangeCtrl,
+              maxLength: 100,
+              decoration: GcUi.input(
+                label: 'Melting Range',
+                hint: 'e.g. 850-950°C',
+                icon: Icons.thermostat_outlined,
+              ),
             ),
             const SizedBox(height: 20),
 
