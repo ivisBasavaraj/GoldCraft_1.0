@@ -9,6 +9,15 @@ yarn-error.log
 *.log
 
 # Flutter build outputs
+/.dart_tool/
+/build/
+/.flutter-plugins
+/.flutter-plugins-dependencies
+/android/.gradle/
+/android/local.properties
+/ios/Flutter/ephemeral/
+/ios/Pods/
+/ios/.symlinks/
 inter_c/build/
 inter_c/.dart_tool/
 inter_c/.flutter-plugins

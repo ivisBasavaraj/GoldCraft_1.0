@@ -4,7 +4,7 @@ publish_to: 'none'
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.5.3
+  sdk: ^3.9.0
 
 dependencies:
   flutter:
@@ -36,8 +36,7 @@ dependencies:
   json_annotation: ^4.9.0
 
   # Utilities
-  # 0.20.x requires Dart 3.9; this project currently uses Dart 3.5.3.
-  intl: ^0.19.0
+  intl: ^0.20.3
   equatable: ^2.0.5
   uuid: ^4.5.1
   connectivity_plus: ^6.1.0
