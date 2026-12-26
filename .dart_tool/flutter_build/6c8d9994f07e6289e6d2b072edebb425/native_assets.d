@@ -1,0 +1,1 @@
+ D:\\Pushpa\ Chains\\inter_c\\.dart_tool\\flutter_build\\6c8d9994f07e6289e6d2b072edebb425\\native_assets.yaml: 
