@@ -12,7 +12,6 @@ class ReportsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final dashAsync = ref.watch(dashboardReportProvider);
-    final meltingAsync = ref.watch(meltingGroupReportProvider);
     final isAdmin = ref.watch(authUserProvider).valueOrNull?.isAdmin == true;
     final primary = GcUi.primary(isAdmin);
 
@@ -27,7 +26,6 @@ class ReportsScreen extends ConsumerWidget {
         color: GcUi.accent(isAdmin),
         onRefresh: () async {
           ref.invalidate(dashboardReportProvider);
-          ref.invalidate(meltingGroupReportProvider);
         },
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -39,19 +37,6 @@ class ReportsScreen extends ConsumerWidget {
               loading: () => const GcLoadingIndicator(),
               error: (e, _) => GcErrorState(message: e.toString()),
               data: (data) => _DashboardReport(data: data, isAdmin: isAdmin),
-            ),
-            const SizedBox(height: 26),
-            _sectionTitle(Icons.layers_outlined, 'By Melting Group', primary),
-            const SizedBox(height: 12),
-            meltingAsync.when(
-              loading: () => const GcLoadingIndicator(),
-              error: (e, _) => GcErrorState(message: e.toString()),
-              data: (groups) => Column(
-                children: groups
-                    .map((g) => _MeltingGroupTile(
-                        group: g as Map<String, dynamic>, isAdmin: isAdmin))
-                    .toList(),
-              ),
             ),
           ],
         ),
@@ -69,7 +54,6 @@ class ReportsScreen extends ConsumerWidget {
         ],
       );
 }
-
 class _DashboardReport extends StatelessWidget {
   final Map<String, dynamic> data;
   final bool isAdmin;
@@ -162,72 +146,6 @@ class _DashboardReport extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                       color: GcUi.ink)),
             ),
-          ],
-        ),
-      );
-}
-
-class _MeltingGroupTile extends StatelessWidget {
-  final Map<String, dynamic> group;
-  final bool isAdmin;
-  const _MeltingGroupTile({required this.group, required this.isAdmin});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(16),
-      decoration: GcUi.card(radius: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: const BoxDecoration(
-                    color: GcUi.goldTint, shape: BoxShape.circle),
-                child: const Icon(Icons.local_fire_department_outlined,
-                    color: GcUi.goldDark, size: 20),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(group['_id'] as String? ?? 'Unknown',
-                    style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: GcUi.ink)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              _stat('Total Jobs', '${group['totalJobs'] ?? 0}'),
-              _stat('Active', '${group['activeJobs'] ?? 0}'),
-              _stat('Completed', '${group['completedJobs'] ?? 0}'),
-              _stat('Issued',
-                  '${((group['totalIssuedGrams'] as num? ?? 0)).toStringAsFixed(1)} g'),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _stat(String label, String value) => Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label,
-                style: const TextStyle(fontSize: 11, color: GcUi.muted)),
-            const SizedBox(height: 2),
-            Text(value,
-                style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: GcUi.ink)),
           ],
         ),
       );

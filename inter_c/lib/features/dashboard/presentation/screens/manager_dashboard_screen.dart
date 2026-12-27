@@ -464,7 +464,7 @@ class _GoldHeroCard extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: rt.primary.withValues(alpha: 0.25),
+            color: rt.primary.withOpacity(0.25),
             blurRadius: 18,
             offset: const Offset(0, 8),
           ),
@@ -478,7 +478,7 @@ class _GoldHeroCard extends StatelessWidget {
             child: Icon(
               Icons.layers_rounded,
               size: 96,
-              color: _C.gold.withValues(alpha: 0.9),
+              color: _C.gold.withOpacity(0.9),
             ),
           ),
           Positioned(
@@ -487,7 +487,7 @@ class _GoldHeroCard extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.15),
+                color: Colors.white.withOpacity(0.15),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: const Row(
@@ -514,7 +514,7 @@ class _GoldHeroCard extends StatelessWidget {
                     height: 64,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: Colors.white.withValues(alpha: 0.1),
+                      color: Colors.white.withOpacity(0.1),
                       border: Border.all(color: _C.gold, width: 1.5),
                     ),
                     child: Icon(
@@ -557,7 +557,7 @@ class _GoldHeroCard extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.15),
+                  color: Colors.white.withOpacity(0.15),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: const Row(
@@ -583,7 +583,7 @@ class _GoldHeroCard extends StatelessWidget {
                   Container(
                       width: 1,
                       height: 36,
-                      color: Colors.white.withValues(alpha: 0.3)),
+                      color: Colors.white.withOpacity(0.3)),
                   const SizedBox(width: 12),
                   Expanded(
                     child: _HeroStat(
@@ -698,7 +698,7 @@ class _StatTile extends StatelessWidget {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: fg.withValues(alpha: 0.18),
+                color: fg.withOpacity(0.18),
                 shape: BoxShape.circle,
               ),
               child: Icon(Icons.arrow_forward_rounded, color: fg, size: 20),
@@ -746,10 +746,10 @@ class _AdminOverviewStrip extends StatelessWidget {
         children: [
           cell(Icons.groups_rounded, '${vm.totalKaragars}', 'Karagars'),
           Container(
-              width: 1, height: 40, color: Colors.white.withValues(alpha: 0.2)),
+              width: 1, height: 40, color: Colors.white.withOpacity(0.2)),
           cell(Icons.folder_copy_outlined, '${vm.totalJobs}', 'Total Jobs'),
           Container(
-              width: 1, height: 40, color: Colors.white.withValues(alpha: 0.2)),
+              width: 1, height: 40, color: Colors.white.withOpacity(0.2)),
           cell(Icons.task_alt_rounded, '${vm.completed}', 'Completed'),
         ],
       ),

@@ -44,7 +44,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
               boxShadow: [
                 BoxShadow(
-                  color: GcUi.primary(isAdmin).withValues(alpha: 0.25),
+                  color: GcUi.primary(isAdmin).withOpacity(0.25),
                   blurRadius: 18,
                   offset: const Offset(0, 8),
                 ),

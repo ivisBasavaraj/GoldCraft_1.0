@@ -287,7 +287,7 @@ class _KaragarPayrollScreenState extends ConsumerState<KaragarPayrollScreen> {
         boxShadow: filled
             ? [
                 BoxShadow(
-                  color: GcUi.greenDark.withValues(alpha: 0.25),
+                  color: GcUi.greenDark.withOpacity(0.25),
                   blurRadius: 14,
                   offset: const Offset(0, 6),
                 ),
@@ -301,8 +301,8 @@ class _KaragarPayrollScreenState extends ConsumerState<KaragarPayrollScreen> {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: filled
-                ? Colors.white.withValues(alpha: 0.1)
-                : Colors.white.withValues(alpha: 0.7),
+                ? Colors.white.withOpacity(0.1)
+                : Colors.white.withOpacity(0.7),
             border: Border.all(color: GcUi.gold, width: 1.5),
           ),
           child: Icon(icon, color: filled ? GcUi.gold : fg, size: 26),
@@ -315,7 +315,7 @@ class _KaragarPayrollScreenState extends ConsumerState<KaragarPayrollScreen> {
                 Text(label,
                     style: TextStyle(
                         fontSize: 14,
-                        color: filled ? Colors.white70 : fg.withValues(alpha: 0.8))),
+                        color: filled ? Colors.white70 : fg.withOpacity(0.8))),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,

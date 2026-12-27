@@ -287,7 +287,7 @@ class _RoleCard extends StatelessWidget {
                   style: TextStyle(
                       fontSize: 11.5,
                       color: selected
-                          ? color.withValues(alpha: 0.75)
+                          ? color.withOpacity(0.75)
                           : GcUi.muted)),
             ],
           ),

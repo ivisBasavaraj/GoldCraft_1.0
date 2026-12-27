@@ -122,7 +122,6 @@ class _ApplicationShellState extends ConsumerState<_ApplicationShell>
     ref.invalidate(karagarAdvanceBalanceProvider);
     ref.invalidate(usersProvider);
     ref.invalidate(dashboardReportProvider);
-    ref.invalidate(meltingGroupReportProvider);
   }
 
   @override

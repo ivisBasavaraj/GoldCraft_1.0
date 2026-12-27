@@ -95,7 +95,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             borderRadius: BorderRadius.circular(26),
             boxShadow: [
               BoxShadow(
-                color: GcUi.greenDark.withValues(alpha: 0.3),
+                color: GcUi.greenDark.withOpacity(0.3),
                 blurRadius: 24,
                 offset: const Offset(0, 10),
               ),

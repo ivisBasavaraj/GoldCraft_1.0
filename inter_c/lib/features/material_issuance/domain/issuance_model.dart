@@ -16,6 +16,7 @@ class MaterialIssuance {
   final double? karagarOcrGrams;
   final String? karagarOcrImageUrl;
   final DateTime? karagarOcrCapturedAt;
+  final String verificationStatus;
   final DateTime createdAt;
 
   const MaterialIssuance({
@@ -36,6 +37,7 @@ class MaterialIssuance {
     this.karagarOcrGrams,
     this.karagarOcrImageUrl,
     this.karagarOcrCapturedAt,
+    this.verificationStatus = 'Pending',
     required this.createdAt,
   });
 
@@ -72,6 +74,8 @@ class MaterialIssuance {
           ? null
           : DateTime.tryParse(json['karagarOcrCapturedAt'] as String)
               ?.toLocal(),
+      verificationStatus: json['verificationStatus'] as String? ??
+          ((json['karagarVerified'] as bool? ?? false) ? 'Verified' : 'Pending'),
       createdAt: DateTime.parse(json['createdAt'] as String),
     );
   }

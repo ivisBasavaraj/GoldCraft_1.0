@@ -90,7 +90,7 @@ class _ReceiveGoldScreenState extends ConsumerState<ReceiveGoldScreen> {
         physicalWeightMg:
             (double.parse(_weightCtrl.text.trim()) * 1000).roundToDouble(),
         notes: _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
-        ocrReadingGrams: _ocrGrams,
+        ocrDetectedWeight: _ocrGrams,
         ocrConfidence: _ocrConfidence,
         ocrImagePath: _ocrImagePath,
       );
@@ -157,7 +157,7 @@ class _ReceiveGoldScreenState extends ConsumerState<ReceiveGoldScreen> {
                       ? _selectedJobId
                       : null;
                   return DropdownButtonFormField<String>(
-                    initialValue: current,
+                    value: current,
                     isExpanded: true,
                     borderRadius: BorderRadius.circular(16),
                     decoration: GcUi.input(

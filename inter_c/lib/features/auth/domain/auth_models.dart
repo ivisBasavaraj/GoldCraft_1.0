@@ -7,6 +7,7 @@ class AuthUser {
   final UserRole role;
   final String? employeeCode;
   final String? avatarUrl;
+  final String? karagarId;
 
   const AuthUser({
     required this.id,
@@ -15,6 +16,7 @@ class AuthUser {
     required this.role,
     this.employeeCode,
     this.avatarUrl,
+    this.karagarId,
   });
 
   factory AuthUser.fromJson(Map<String, dynamic> json) {
@@ -28,6 +30,7 @@ class AuthUser {
       ),
       employeeCode: json['employeeCode'] as String?,
       avatarUrl: json['avatarUrl'] as String?,
+      karagarId: json['karagarId']?.toString(),
     );
   }
 

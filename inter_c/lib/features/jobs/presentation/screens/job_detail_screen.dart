@@ -20,7 +20,8 @@ import '../../../../shared/widgets/scale_camera_screen.dart';
 // Verification helpers — if your model fields are named differently,
 // change ONLY these two functions.
 // ─────────────────────────────────────────────────────────────────────────────
-bool _issuanceVerified(MaterialIssuance i) => i.karagarVerified;
+bool _issuanceVerified(MaterialIssuance i) =>
+    i.verificationStatus == 'Verified' || i.karagarVerified;
 bool _receiptVerified(MaterialReceipt r) => r.karagarVerified;
 
 bool _issuanceNeedsVerification(MaterialIssuance i) =>
@@ -53,7 +54,7 @@ Future<void> _verifyTransaction(
   try {
     final dio = ref.read(dioProvider);
     final path = kind == _TxKind.issuance
-        ? '/material-issuance/$recordId/verify-ocr'
+        ? '/jobs/$jobId/issuances/$recordId/verify-ocr'
         : '/material-receipts/$recordId/verify-ocr';
 
     await dio.post(
@@ -348,7 +349,7 @@ class _JobDetailViewState extends ConsumerState<_JobDetailView> {
               borderRadius: BorderRadius.circular(28),
               boxShadow: [
                 BoxShadow(
-                  color: GcUi.greenDark.withValues(alpha: 0.25),
+                  color: GcUi.greenDark.withOpacity(0.25),
                   blurRadius: 18,
                   offset: const Offset(0, 8),
                 ),
@@ -456,6 +457,7 @@ class _JobDetailViewState extends ConsumerState<_JobDetailView> {
                               ocrReading: i.managerOcrGrams,
                               ocrCapturedAt: i.ocrCapturedAt,
                               verified: _issuanceVerified(i),
+                              verificationStatus: i.verificationStatus,
                               reversed: i.reversed,
                             ))
                         .toList()),
@@ -583,7 +585,7 @@ class _JobDetailViewState extends ConsumerState<_JobDetailView> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(label,
                 style:
-                    TextStyle(fontSize: 11, color: fg.withValues(alpha: 0.8))),
+                    TextStyle(fontSize: 11, color: fg.withOpacity(0.8))),
             const SizedBox(height: 4),
             FittedBox(
               fit: BoxFit.scaleDown,
@@ -810,6 +812,22 @@ class _StatusUpdateButton extends ConsumerWidget {
   }
 
   Future<void> _startWithOcr(BuildContext context, WidgetRef ref) async {
+    // An explicit manual approval of the latest issued transaction is an
+    // equally valid route; do not force a camera scan after it.
+    final issuances = await ref.read(myIssuancesProvider(job.id).future);
+    MaterialIssuance? latest;
+    for (final issuance in issuances) {
+      if (!issuance.reversed &&
+          (latest == null || issuance.createdAt.isAfter(latest.createdAt))) {
+        latest = issuance;
+      }
+    }
+    if (latest != null && _issuanceVerified(latest)) {
+      if (context.mounted) {
+        await _updateStatus(context, ref, 'inProgress', 'Start Work');
+      }
+      return;
+    }
     // Step 1: open camera
     final result = await Navigator.of(context).push<OcrResult>(
       MaterialPageRoute(builder: (_) => const ScaleCameraScreen()),
@@ -893,6 +911,7 @@ class _TxRow {
   final String? ocrImageUrl;
   final double? ocrReading;
   final DateTime? ocrCapturedAt;
+  final String verificationStatus;
   const _TxRow({
     required this.recordId,
     required this.txId,
@@ -905,6 +924,7 @@ class _TxRow {
     this.ocrImageUrl,
     this.ocrReading,
     this.ocrCapturedAt,
+    this.verificationStatus = 'Pending',
   });
 }
 
@@ -958,6 +978,55 @@ class _TxTable extends ConsumerWidget {
     );
   }
 
+  Widget _manualVerificationCell(BuildContext context, WidgetRef ref, _TxRow r) {
+    if (r.reversed) return const Text('—');
+    if (r.verificationStatus == 'Verified') {
+      return const GcPill(label: 'VERIFIED', fg: GcUi.green, bg: GcUi.greenTint);
+    }
+    if (r.verificationStatus == 'Rejected') {
+      return const GcPill(label: 'REJECTED', fg: GcUi.red, bg: GcUi.redTint);
+    }
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      TextButton(
+        onPressed: () => _setManualVerification(context, ref, r, 'Verified'),
+        child: const Text('Verify'),
+      ),
+      TextButton(
+        onPressed: () => _setManualVerification(context, ref, r, 'Rejected'),
+        child: const Text('Reject'),
+      ),
+    ]);
+  }
+
+  Future<void> _setManualVerification(BuildContext context, WidgetRef ref,
+      _TxRow row, String status) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('$status issued gold?'),
+        content: Text('Mark ${row.weightGrams.toStringAsFixed(3)} g as $status without OCR verification?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(status)),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    try {
+      await ref.read(issuanceRepositoryProvider).setManualVerification(
+            jobId: jobId,
+            issuanceId: row.recordId,
+            status: status,
+          );
+      ref.invalidate(myIssuancesProvider(jobId));
+      ref.invalidate(issuancesProvider(jobId));
+      ref.invalidate(jobProvider(jobId));
+      if (context.mounted) gcSnack(context, 'Issued gold marked $status');
+    } catch (e) {
+      if (context.mounted) gcSnack(context, e.toString(), error: true);
+    }
+  }
+
   Color _rowColor(_TxRow r) {
     if (r.reversed) return Colors.white;
     return r.verified ? _verifiedRowColor : _unverifiedRowColor;
@@ -970,6 +1039,7 @@ class _TxTable extends ConsumerWidget {
     final hasOcrEvidence =
         showOcrEvidence || items.any((r) => r.ocrImageUrl != null);
     final hasType = items.any((r) => r.type != null);
+    final hasManualVerification = kind == _TxKind.issuance && canVerify;
 
     return Container(
       decoration: GcUi.card(radius: 18),
@@ -1000,6 +1070,8 @@ class _TxTable extends ConsumerWidget {
               if (hasType) const DataColumn(label: Text('TYPE')),
               if (hasOcrEvidence) const DataColumn(label: Text('OCR EVIDENCE')),
               const DataColumn(label: Text('VERIFICATION')),
+              if (hasManualVerification)
+                const DataColumn(label: Text('MANUAL VERIFICATION')),
               const DataColumn(label: Text('DATE')),
               const DataColumn(label: Text('TIME')),
             ],
@@ -1035,6 +1107,8 @@ class _TxTable extends ConsumerWidget {
                             capturedAt: r.ocrCapturedAt ?? r.dateTime,
                           )),
                   DataCell(_verificationCell(context, ref, r)),
+                  if (hasManualVerification)
+                    DataCell(_manualVerificationCell(context, ref, r)),
                   DataCell(Text(dateFmt.format(r.dateTime),
                       style:
                           const TextStyle(fontSize: 11, color: GcUi.muted))),

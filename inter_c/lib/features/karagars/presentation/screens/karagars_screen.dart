@@ -193,7 +193,7 @@ class _KaragarCard extends StatelessWidget {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                '${karagar.employeeCode} · ${karagar.meltingGroup}',
+                                karagar.employeeCode,
                                 style: const TextStyle(
                                     fontSize: 13, color: GcUi.muted),
                               ),

@@ -82,6 +82,19 @@ class IssuanceRepository {
       throw mapDioError(e);
     }
   }
+
+  Future<void> setManualVerification({
+    required String jobId,
+    required String issuanceId,
+    required String status,
+  }) async {
+    try {
+      await _dio.patch('/material-issuance/$issuanceId/manual-verification',
+          data: {'status': status});
+    } on DioException catch (e) {
+      throw mapDioError(e);
+    }
+  }
 }
 
 final issuanceRepositoryProvider = Provider<IssuanceRepository>(

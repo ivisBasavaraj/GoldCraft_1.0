@@ -62,7 +62,7 @@ class MaterialReceipt {
           .toDouble(),
       reversed: json['reversed'] as bool? ?? false,
       notes: json['notes'] as String?,
-      ocrReadingGrams: (json['ocrReadingGrams'] as num?)?.toDouble(),
+      ocrReadingGrams: (json['ocrDetectedWeight'] as num? ?? json['ocrReadingGrams'] as num?)?.toDouble(),
       ocrConfidence: (json['ocrConfidence'] as num?)?.toDouble(),
       ocrImageUrl: json['ocrImageUrl'] as String?,
       ocrCapturedAt: json['ocrCapturedAt'] == null

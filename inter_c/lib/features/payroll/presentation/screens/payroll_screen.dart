@@ -860,7 +860,7 @@ class _SalaryTable extends StatelessWidget {
             borderRadius: BorderRadius.circular(24),
             boxShadow: [
               BoxShadow(
-                color: GcUi.greenDark.withValues(alpha: 0.25),
+                color: GcUi.greenDark.withOpacity(0.25),
                 blurRadius: 14,
                 offset: const Offset(0, 6),
               ),

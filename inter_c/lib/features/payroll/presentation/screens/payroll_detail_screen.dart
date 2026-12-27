@@ -51,7 +51,7 @@ class PayrollDetailScreen extends ConsumerWidget {
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: GcUi.greenDark.withValues(alpha: 0.25),
+                      color: GcUi.greenDark.withOpacity(0.25),
                       blurRadius: 18,
                       offset: const Offset(0, 8),
                     ),
@@ -66,7 +66,7 @@ class PayrollDetailScreen extends ConsumerWidget {
                         height: 52,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: Colors.white.withValues(alpha: 0.1),
+                          color: Colors.white.withOpacity(0.1),
                           border: Border.all(color: GcUi.gold, width: 1.5),
                         ),
                         child: Center(
@@ -135,7 +135,7 @@ class PayrollDetailScreen extends ConsumerWidget {
                       Container(
                           width: 1,
                           height: 36,
-                          color: Colors.white.withValues(alpha: 0.3)),
+                          color: Colors.white.withOpacity(0.3)),
                       const SizedBox(width: 14),
                       Expanded(
                         child: _heroStat(

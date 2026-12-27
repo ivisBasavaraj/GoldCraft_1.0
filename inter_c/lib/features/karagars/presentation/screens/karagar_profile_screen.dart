@@ -2,15 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:dio/dio.dart';
 import '../../data/karagars_provider.dart';
 import '../../../jobs/data/jobs_provider.dart';
 import '../../../advances/data/advances_provider.dart';
 import '../../../jobs/domain/job_model.dart';
+import '../../../jobs/presentation/screens/karagar_home_screen.dart'
+    show KaragarBottomNav;
 import '../../../auth/domain/auth_provider.dart';
 import '../../../../shared/widgets/gc_badge.dart';
 import '../../../../shared/widgets/gc_states.dart';
 import '../../../../shared/widgets/gc_ui.dart';
 import '../../../../core/theme/colors.dart';
+import '../../../../core/network/dio_client.dart';
 import '../widgets/karagar_avatar.dart';
 
 class KaragarProfileScreen extends ConsumerWidget {
@@ -23,6 +27,7 @@ class KaragarProfileScreen extends ConsumerWidget {
     final jobsAsync = ref.watch(jobsByKaragarProvider(karagarId));
     final advancesAsync = ref.watch(advancesProvider(karagarId));
     final isAdmin = ref.watch(authUserProvider).valueOrNull?.isAdmin == true;
+    final isKaragar = ref.watch(authUserProvider).valueOrNull?.isKaragar == true;
     final primary = GcUi.primary(isAdmin);
 
     // Shared shell for loading / error / data states.
@@ -33,7 +38,9 @@ class KaragarProfileScreen extends ConsumerWidget {
     }) =>
         GcScaffold(
           isAdmin: isAdmin,
-          bottomNav: GcBottomNav(currentIndex: 1, isAdmin: isAdmin),
+          bottomNav: isKaragar
+              ? const KaragarBottomNav(currentIndex: 3)
+              : GcBottomNav(currentIndex: 1, isAdmin: isAdmin),
           floatingActionButton: fab,
           header: GcPageHeader(
             title: 'Karagar Profile',
@@ -58,7 +65,7 @@ class KaragarProfileScreen extends ConsumerWidget {
             );
 
         return shell(
-          fab: karagar.isActive
+          fab: !isKaragar && karagar.isActive
               ? FloatingActionButton.extended(
                   onPressed: assignJob,
                   backgroundColor: GcUi.gold,
@@ -82,7 +89,7 @@ class KaragarProfileScreen extends ConsumerWidget {
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: primary.withValues(alpha: 0.25),
+                      color: primary.withOpacity(0.25),
                       blurRadius: 18,
                       offset: const Offset(0, 8),
                     ),
@@ -115,7 +122,7 @@ class KaragarProfileScreen extends ConsumerWidget {
                                       color: Colors.white)),
                               const SizedBox(height: 4),
                               Text(
-                                '${karagar.employeeCode} · ${karagar.meltingGroup}',
+                                karagar.employeeCode,
                                 style: const TextStyle(
                                     fontSize: 14, color: Colors.white70),
                               ),
@@ -292,9 +299,13 @@ class KaragarProfileScreen extends ConsumerWidget {
                               style: TextStyle(color: GcUi.muted)),
                         )
                       else
-                        ...jobs.map((j) => _JobHistoryTile(job: j)),
+                        ...jobs.map((j) => _JobHistoryTile(
+                              job: j,
+                              karagarId: karagar.id,
+                              canDelete: !isKaragar,
+                            )),
                       const SizedBox(height: 12),
-                      if (karagar.isActive)
+                      if (!isKaragar && karagar.isActive)
                         SizedBox(
                           width: double.infinity,
                           child: OutlinedButton.icon(
@@ -364,7 +375,7 @@ class KaragarProfileScreen extends ConsumerWidget {
             children: [
               Text(label,
                   style: TextStyle(
-                      fontSize: 12, color: fg.withValues(alpha: 0.8))),
+                      fontSize: 12, color: fg.withOpacity(0.8))),
               const SizedBox(height: 4),
               FittedBox(
                 fit: BoxFit.scaleDown,
@@ -379,12 +390,18 @@ class KaragarProfileScreen extends ConsumerWidget {
       );
 }
 
-class _JobHistoryTile extends StatelessWidget {
+class _JobHistoryTile extends ConsumerWidget {
   final Job job;
-  const _JobHistoryTile({required this.job});
+  final String karagarId;
+  final bool canDelete;
+  const _JobHistoryTile({
+    required this.job,
+    required this.karagarId,
+    required this.canDelete,
+  });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final (type, label) = switch (job.status) {
       JobStatus.assigned => (GoldCraftBadgeType.info, 'Assigned'),
       JobStatus.inProgress => (GoldCraftBadgeType.warning, 'In Progress'),
@@ -428,8 +445,49 @@ class _JobHistoryTile extends StatelessWidget {
             ),
           ),
           GoldCraftBadge(label: label, type: type),
+          if (canDelete) ...[
+            const SizedBox(width: 6),
+            IconButton(
+              tooltip: 'Delete job',
+              icon: const Icon(Icons.delete_outline_rounded, color: GcUi.red),
+              onPressed: () => _delete(context, ref),
+            ),
+          ],
         ]),
       ),
     );
+  }
+
+  Future<void> _delete(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete job?'),
+        content: Text(
+          'Remove job #${job.jobNumber} from Job History? Gold and verification records will be kept for audit.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    try {
+      await ref.read(dioProvider).delete('/jobs/${job.id}');
+      ref.invalidate(jobsByKaragarProvider(karagarId));
+      ref.invalidate(allJobsProvider);
+      if (context.mounted) gcSnack(context, 'Job #${job.jobNumber} deleted');
+    } on DioException catch (e) {
+      if (context.mounted) {
+        gcSnack(context, mapDioError(e).message, error: true);
+      }
+    }
   }
 }

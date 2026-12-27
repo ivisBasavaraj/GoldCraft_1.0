@@ -126,7 +126,7 @@ class KaragarHomeScreen extends ConsumerWidget {
         borderRadius: BorderRadius.circular(28),
         boxShadow: [
           BoxShadow(
-            color: GcUi.greenDark.withValues(alpha: 0.25),
+            color: GcUi.greenDark.withOpacity(0.25),
             blurRadius: 18,
             offset: const Offset(0, 8),
           ),
@@ -139,7 +139,7 @@ class KaragarHomeScreen extends ConsumerWidget {
             height: 64,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Colors.white.withValues(alpha: 0.1),
+              color: Colors.white.withOpacity(0.1),
               border: Border.all(color: GcUi.gold, width: 1.5),
             ),
             child: const Icon(Icons.work_rounded, color: GcUi.gold, size: 32),
@@ -158,7 +158,7 @@ class KaragarHomeScreen extends ConsumerWidget {
               width: 1,
               height: 44,
               margin: const EdgeInsets.symmetric(horizontal: 14),
-              color: Colors.white.withValues(alpha: 0.3)),
+              color: Colors.white.withOpacity(0.3)),
           stat('$completed', 'Completed'),
         ],
       ),

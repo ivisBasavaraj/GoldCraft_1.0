@@ -143,7 +143,7 @@ class _IssueGoldScreenState extends ConsumerState<IssueGoldScreen> {
                     ? _selectedJobId
                     : null;
                 return DropdownButtonFormField<String>(
-                  initialValue: current,
+                  value: current,
                   isExpanded: true,
                   borderRadius: BorderRadius.circular(16),
                   decoration: GcUi.input(

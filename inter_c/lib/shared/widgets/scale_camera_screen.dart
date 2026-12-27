@@ -260,7 +260,7 @@ class _ScaleCameraScreenState extends ConsumerState<ScaleCameraScreen> {
             clipper: _OutsideTargetClipper(rect),
             child: BackdropFilter(
               filter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-              child: Container(color: Colors.black.withValues(alpha: 0.30)),
+              child: Container(color: Colors.black.withOpacity(0.30)),
             ),
           ),
 
@@ -393,7 +393,7 @@ class _FramePainter extends CustomPainter {
     canvas.drawRRect(
       RRect.fromRectAndRadius(target, const Radius.circular(_frameRadius)),
       Paint()
-        ..color = GoldCraftColors.jewelryGold.withValues(alpha: 0.8)
+        ..color = GoldCraftColors.jewelryGold.withOpacity(0.8)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2,
     );
@@ -514,7 +514,7 @@ class _ResultPanel extends StatelessWidget {
             color: const Color(0xFF2A2A2A),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: GoldCraftColors.jewelryGold.withValues(alpha: 0.4),
+              color: GoldCraftColors.jewelryGold.withOpacity(0.4),
             ),
           ),
           child: Column(children: [

@@ -16,7 +16,10 @@ final karagarsProvider = FutureProvider<List<Karagar>>((ref) async {
     final d = _safe(res.data);
     final inner = d['data'] as Map<String, dynamic>? ?? {};
     final list = (inner['items'] as List<dynamic>?) ?? [];
-    return list.map((k) => Karagar.fromJson(k as Map<String, dynamic>)).toList();
+    return list
+        .whereType<Map>()
+        .map((k) => Karagar.fromJson(Map<String, dynamic>.from(k)))
+        .toList();
   } on DioException catch (e) {
     throw mapDioError(e);
   }

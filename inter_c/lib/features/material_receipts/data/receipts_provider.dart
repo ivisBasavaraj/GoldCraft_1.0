@@ -57,7 +57,7 @@ class ReceiptRepository {
     required String receiptType,
     required double physicalWeightMg,
     String? notes,
-    double? ocrReadingGrams,
+    double? ocrDetectedWeight,
     double? ocrConfidence,
     String? ocrImagePath,
   }) async {
@@ -67,7 +67,7 @@ class ReceiptRepository {
         'receiptType': receiptType,
         'physicalWeightMg': physicalWeightMg,
         if (notes != null) 'notes': notes,
-        if (ocrReadingGrams != null) 'ocrReadingGrams': ocrReadingGrams,
+        if (ocrDetectedWeight != null) 'ocrDetectedWeight': ocrDetectedWeight,
         if (ocrConfidence != null) 'ocrConfidence': ocrConfidence,
       };
       final dataToSend = ocrImagePath == null

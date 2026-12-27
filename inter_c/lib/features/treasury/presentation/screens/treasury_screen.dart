@@ -157,7 +157,7 @@ class _TreasuryScreenState extends ConsumerState<TreasuryScreen> {
                   borderRadius: BorderRadius.circular(28),
                   boxShadow: [
                     BoxShadow(
-                      color: GcUi.primary(isAdmin).withValues(alpha: 0.25),
+                      color: GcUi.primary(isAdmin).withOpacity(0.25),
                       blurRadius: 18,
                       offset: const Offset(0, 8),
                     ),
@@ -173,7 +173,7 @@ class _TreasuryScreenState extends ConsumerState<TreasuryScreen> {
                           height: 60,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: Colors.white.withValues(alpha: 0.1),
+                            color: Colors.white.withOpacity(0.1),
                             border: Border.all(color: GcUi.gold, width: 1.5),
                           ),
                           child: const Icon(Icons.layers_rounded,

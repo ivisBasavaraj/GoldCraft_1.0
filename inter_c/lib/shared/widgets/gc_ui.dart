@@ -178,7 +178,7 @@ class _WavePainter extends CustomPainter {
         ..moveTo(0, y)
         ..cubicTo(size.width * 0.3, y - 60 + i * 4, size.width * 0.6,
             y + 50 - i * 3, size.width, y - 30);
-      p.color = GcUi.gold.withValues(alpha: 0.26 - i * 0.035);
+      p.color = GcUi.gold.withOpacity(0.26 - i * 0.035);
       canvas.drawPath(path, p);
     }
     // top-right waves
@@ -188,7 +188,7 @@ class _WavePainter extends CustomPainter {
         ..moveTo(size.width * 0.45, y)
         ..cubicTo(size.width * 0.65, y + 50, size.width * 0.85, y - 20,
             size.width, y + 40);
-      p.color = GcUi.gold.withValues(alpha: 0.2 - i * 0.04);
+      p.color = GcUi.gold.withOpacity(0.2 - i * 0.04);
       canvas.drawPath(path, p);
     }
   }
@@ -535,7 +535,7 @@ class GcPrimaryButton extends StatelessWidget {
         style: ElevatedButton.styleFrom(
           backgroundColor: GcUi.greenDark,
           foregroundColor: Colors.white,
-          disabledBackgroundColor: GcUi.greenDark.withValues(alpha: 0.6),
+          disabledBackgroundColor: GcUi.greenDark.withOpacity(0.6),
           disabledForegroundColor: Colors.white,
           elevation: 0,
           shape: const StadiumBorder(),
