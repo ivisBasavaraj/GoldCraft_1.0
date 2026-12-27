@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../karagars/data/karagars_provider.dart';
+import '../../data/users_provider.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../shared/widgets/gc_states.dart';
 import '../../../../shared/widgets/gc_ui.dart';
-import 'users_screen.dart';
 
 class CreateUserScreen extends ConsumerStatefulWidget {
   const CreateUserScreen({super.key});

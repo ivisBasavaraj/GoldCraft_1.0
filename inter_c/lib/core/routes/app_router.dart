@@ -26,6 +26,8 @@ import '../../features/reports/presentation/screens/reports_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
 import '../../features/auth/presentation/screens/users_screen.dart';
 import '../../features/auth/presentation/screens/create_user_screen.dart';
+import '../../../shared/widgets/scale_camera_screen.dart';
+import '../../features/jobs/presentation/screens/completed_jobs_screen.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
@@ -51,6 +53,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/notifications',
         builder: (_, __) => const NotificationsScreen(),
+      ),
+      GoRoute(
+        path: '/ocr/scan',
+        builder: (_, __) => const ScaleCameraScreen(),
       ),
 
       // ── Manager routes ──────────────────────────────────────────
@@ -170,6 +176,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           child: MyGoldScreen(),
         ),
       ),
+      GoRoute(
+                path: '/completed-work',
+                builder: (_, __) => const _ExitWrapper(
+                  homeRoute: '/home',
+                  child: CompletedJobsScreen(),
+                ),
+              ),
       GoRoute(
         path: '/my-payroll',
         builder: (_, __) => const _ExitWrapper(

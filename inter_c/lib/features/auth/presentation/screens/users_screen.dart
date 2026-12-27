@@ -1,30 +1,12 @@
-import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import '../../data/users_provider.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../shared/widgets/gc_states.dart';
 import '../../../../shared/widgets/gc_ui.dart';
-
-// ── Provider ──────────────────────────────────────────────────────────────────
-
-final usersProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
-  final dio = ref.read(dioProvider);
-  try {
-    final res = await dio.get('/users');
-    final raw = res.data is String
-        ? jsonDecode(res.data as String) as Map<String, dynamic>
-        : res.data as Map<String, dynamic>;
-    final inner = raw['data'] as Map<String, dynamic>? ?? {};
-    final list = inner['items'] as List<dynamic>? ?? [];
-    return list.cast<Map<String, dynamic>>();
-  } on DioException catch (e) {
-    throw mapDioError(e);
-  }
-});
-
 // ── Screen ────────────────────────────────────────────────────────────────────
 
 class UsersScreen extends ConsumerWidget {

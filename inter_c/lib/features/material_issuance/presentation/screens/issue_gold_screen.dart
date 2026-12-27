@@ -6,6 +6,7 @@ import '../../../jobs/domain/job_model.dart';
 import '../../data/issuance_provider.dart';
 import '../../../../shared/widgets/gc_states.dart';
 import '../../../../shared/widgets/gc_ui.dart';
+import '../../../../shared/widgets/gc_locked_job_card.dart';
 import '../../../../shared/widgets/scale_camera_screen.dart';
 import '../../../../features/auth/domain/auth_provider.dart';
 
@@ -59,11 +60,15 @@ class _IssueGoldScreenState extends ConsumerState<IssueGoldScreen> {
   }
 
   Future<void> _submit() async {
-    if (_selectedJobId == null) {
+    final jobId = widget.initialJobId ?? _selectedJobId;
+    if (jobId == null) {
       gcSnack(context, 'Please select a job', error: true);
       return;
     }
-    if (_ocrGrams == null || _ocrImagePath == null) {
+    if (_ocrGrams == null ||
+        !_ocrGrams!.isFinite ||
+        _ocrGrams! <= 0 ||
+        _ocrImagePath == null) {
       gcSnack(context, 'Scan the scale before issuing gold', error: true);
       return;
     }
@@ -71,13 +76,20 @@ class _IssueGoldScreenState extends ConsumerState<IssueGoldScreen> {
     try {
       final repo = ref.read(issuanceRepositoryProvider);
       await repo.create(
-        jobId: _selectedJobId!,
+        jobId: jobId,
         notes: _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
-        managerOcrGrams: _ocrGrams,
+        managerOcrGrams: _ocrGrams!,
         ocrConfidence: _ocrConfidence,
         ocrImagePath: _ocrImagePath,
       );
       if (!mounted) return;
+      ref.invalidate(issuancesProvider(jobId));
+      ref.invalidate(myIssuancesProvider(jobId));
+      ref.invalidate(issuancesProvider(null));
+      ref.invalidate(myIssuancesProvider(null));
+      ref.invalidate(jobProvider(jobId));
+      ref.invalidate(allJobsProvider(null));
+      ref.invalidate(myJobsProvider);
       gcSnack(context, 'Gold issued successfully');
       context.pop();
     } catch (e) {
@@ -92,9 +104,6 @@ class _IssueGoldScreenState extends ConsumerState<IssueGoldScreen> {
   Widget build(BuildContext context) {
     final user = ref.watch(authUserProvider).valueOrNull;
     final isKaragar = user?.isKaragar == true;
-    final jobsAsync = isKaragar
-        ? ref.watch(myJobsProvider)
-        : ref.watch(allJobsProvider(null));
 
     return GcScaffold(
       isAdmin: false,
@@ -106,38 +115,51 @@ class _IssueGoldScreenState extends ConsumerState<IssueGoldScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          const GcSectionLabel('Select Job'),
-          jobsAsync.when(
-            loading: () => const GcLoadingIndicator(),
-            error: (e, _) => GcErrorState(message: e.toString()),
-            data: (jobs) {
-              final active = jobs
-                  .where((j) =>
-                      j.status == JobStatus.assigned ||
-                      j.status == JobStatus.inProgress)
-                  .toList();
-              // Guard: dropdown asserts if the selected id isn't in the list
-              final current = active.any((j) => j.id == _selectedJobId)
-                  ? _selectedJobId
-                  : null;
-              return DropdownButtonFormField<String>(
-                value: current,
-                isExpanded: true,
-                borderRadius: BorderRadius.circular(16),
-                decoration: GcUi.input(
-                    hint: 'Select active job',
-                    icon: Icons.work_outline_rounded),
-                items: active
-                    .map((j) => DropdownMenuItem(
-                          value: j.id,
-                          child: Text('${j.title} — ${j.karagarName}',
-                              overflow: TextOverflow.ellipsis),
-                        ))
-                    .toList(),
-                onChanged: (v) => setState(() => _selectedJobId = v),
-              );
-            },
-          ),
+          GcSectionLabel(widget.initialJobId == null ? 'Select Job' : 'Job'),
+          if (widget.initialJobId != null)
+            ref.watch(jobProvider(widget.initialJobId!)).when(
+                  loading: () => const GcLoadingIndicator(),
+                  error: (e, _) => GcErrorState(message: e.toString()),
+                  data: (job) => GcLockedJobCard(
+                    title: job.title,
+                    jobNumber: job.jobNumber,
+                    karagarName: job.karagarName,
+                  ),
+                )
+          else
+            (isKaragar
+                    ? ref.watch(myJobsProvider)
+                    : ref.watch(allJobsProvider(null)))
+                .when(
+              loading: () => const GcLoadingIndicator(),
+              error: (e, _) => GcErrorState(message: e.toString()),
+              data: (jobs) {
+                final active = jobs
+                    .where((j) =>
+                        j.status == JobStatus.assigned ||
+                        j.status == JobStatus.inProgress)
+                    .toList();
+                final current = active.any((j) => j.id == _selectedJobId)
+                    ? _selectedJobId
+                    : null;
+                return DropdownButtonFormField<String>(
+                  initialValue: current,
+                  isExpanded: true,
+                  borderRadius: BorderRadius.circular(16),
+                  decoration: GcUi.input(
+                      hint: 'Select active job',
+                      icon: Icons.work_outline_rounded),
+                  items: active
+                      .map((j) => DropdownMenuItem(
+                            value: j.id,
+                            child: Text('${j.title} — ${j.karagarName}',
+                                overflow: TextOverflow.ellipsis),
+                          ))
+                      .toList(),
+                  onChanged: (v) => setState(() => _selectedJobId = v),
+                );
+              },
+            ),
           const SizedBox(height: 20),
 
           // ── OCR scan ──────────────────────────────────────────────────
@@ -224,8 +246,7 @@ class _OcrScanCard extends StatelessWidget {
                     Text(
                       '${ocrGrams!.toStringAsFixed(3)} g  ·  '
                       '${(confidence! * 100).toStringAsFixed(0)}% confidence',
-                      style:
-                          const TextStyle(fontSize: 12.5, color: GcUi.green),
+                      style: const TextStyle(fontSize: 12.5, color: GcUi.green),
                     ),
                   ],
                 )
@@ -245,8 +266,7 @@ class _OcrScanCard extends StatelessWidget {
         ),
         TextButton.icon(
           onPressed: onScan,
-          icon: Icon(
-              scanned ? Icons.refresh_rounded : Icons.camera_alt_rounded,
+          icon: Icon(scanned ? Icons.refresh_rounded : Icons.camera_alt_rounded,
               size: 18),
           label: Text(scanned ? 'Rescan' : 'Scan'),
           style: TextButton.styleFrom(

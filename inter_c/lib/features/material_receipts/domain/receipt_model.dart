@@ -9,6 +9,14 @@ class MaterialReceipt {
   final double physicalWeightGrams;
   final bool reversed;
   final String? notes;
+  final double? ocrReadingGrams;
+  final double? ocrConfidence;
+  final String? ocrImageUrl;
+  final DateTime? ocrCapturedAt;
+  final bool karagarVerified;
+  final double? karagarOcrGrams;
+  final String? karagarOcrImageUrl;
+  final DateTime? karagarOcrCapturedAt;
   final DateTime createdAt;
 
   const MaterialReceipt({
@@ -22,6 +30,14 @@ class MaterialReceipt {
     required this.physicalWeightGrams,
     required this.reversed,
     this.notes,
+    this.ocrReadingGrams,
+    this.ocrConfidence,
+    this.ocrImageUrl,
+    this.ocrCapturedAt,
+    this.karagarVerified = false,
+    this.karagarOcrGrams,
+    this.karagarOcrImageUrl,
+    this.karagarOcrCapturedAt,
     required this.createdAt,
   });
 
@@ -34,7 +50,7 @@ class MaterialReceipt {
     }
 
     return MaterialReceipt(
-      id: json['_id'] as String,
+      id: toStr(json['_id']),
       transactionId: json['transactionId'] as String,
       jobId: toStr(json['jobId']),
       jobTitle: json['jobTitle'] as String?,
@@ -46,6 +62,19 @@ class MaterialReceipt {
           .toDouble(),
       reversed: json['reversed'] as bool? ?? false,
       notes: json['notes'] as String?,
+      ocrReadingGrams: (json['ocrReadingGrams'] as num?)?.toDouble(),
+      ocrConfidence: (json['ocrConfidence'] as num?)?.toDouble(),
+      ocrImageUrl: json['ocrImageUrl'] as String?,
+      ocrCapturedAt: json['ocrCapturedAt'] == null
+          ? null
+          : DateTime.tryParse(json['ocrCapturedAt'] as String)?.toLocal(),
+      karagarVerified: json['karagarVerified'] as bool? ?? false,
+      karagarOcrGrams: (json['karagarOcrGrams'] as num?)?.toDouble(),
+      karagarOcrImageUrl: json['karagarOcrImageUrl'] as String?,
+      karagarOcrCapturedAt: json['karagarOcrCapturedAt'] == null
+          ? null
+          : DateTime.tryParse(json['karagarOcrCapturedAt'] as String)
+              ?.toLocal(),
       createdAt: DateTime.parse(json['createdAt'] as String),
     );
   }

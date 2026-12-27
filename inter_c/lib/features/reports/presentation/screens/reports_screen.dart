@@ -1,42 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:dio/dio.dart';
 import '../../../auth/domain/auth_provider.dart';
-import '../../../../core/network/dio_client.dart';
+import '../../data/reports_provider.dart';
 import '../../../../shared/widgets/gc_states.dart';
 import '../../../../shared/widgets/gc_ui.dart';
-
-final _dashboardReportProvider =
-    FutureProvider<Map<String, dynamic>>((ref) async {
-  final dio = ref.read(dioProvider);
-  try {
-    final res = await dio.get('/reports/dashboard');
-    final raw = (res.data as Map<String, dynamic>? ?? {});
-    return raw['data'] as Map<String, dynamic>? ?? raw;
-  } on DioException catch (e) {
-    throw mapDioError(e);
-  }
-});
-
-final _meltingGroupReportProvider = FutureProvider<List<dynamic>>((ref) async {
-  final dio = ref.read(dioProvider);
-  try {
-    final res = await dio.get('/reports/melting-groups');
-    final raw = (res.data as Map<String, dynamic>? ?? {});
-    return raw['data'] as List<dynamic>? ?? [];
-  } on DioException catch (e) {
-    throw mapDioError(e);
-  }
-});
 
 class ReportsScreen extends ConsumerWidget {
   const ReportsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final dashAsync = ref.watch(_dashboardReportProvider);
-    final meltingAsync = ref.watch(_meltingGroupReportProvider);
+    final dashAsync = ref.watch(dashboardReportProvider);
+    final meltingAsync = ref.watch(meltingGroupReportProvider);
     final isAdmin = ref.watch(authUserProvider).valueOrNull?.isAdmin == true;
     final primary = GcUi.primary(isAdmin);
 
@@ -50,8 +26,8 @@ class ReportsScreen extends ConsumerWidget {
       body: RefreshIndicator(
         color: GcUi.accent(isAdmin),
         onRefresh: () async {
-          ref.invalidate(_dashboardReportProvider);
-          ref.invalidate(_meltingGroupReportProvider);
+          ref.invalidate(dashboardReportProvider);
+          ref.invalidate(meltingGroupReportProvider);
         },
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),

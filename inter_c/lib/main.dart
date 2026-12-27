@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/routes/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'features/advances/data/advances_provider.dart';
+import 'features/auth/data/users_provider.dart';
 import 'features/auth/domain/auth_provider.dart';
 import 'features/dashboard/data/dashboard_provider.dart';
 import 'features/jobs/data/jobs_provider.dart';
@@ -14,6 +15,7 @@ import 'features/karagars/data/karagars_provider.dart';
 import 'features/material_issuance/data/issuance_provider.dart';
 import 'features/material_receipts/data/receipts_provider.dart';
 import 'features/payroll/data/payroll_provider.dart';
+import 'features/reports/data/reports_provider.dart';
 import 'features/treasury/data/treasury_provider.dart';
 
 void main() {
@@ -103,16 +105,24 @@ class _ApplicationShellState extends ConsumerState<_ApplicationShell>
     ref.invalidate(karagarsProvider);
     ref.invalidate(allJobsProvider);
     ref.invalidate(myJobsProvider);
+    ref.invalidate(jobsByKaragarProvider);
+    ref.invalidate(jobProvider);
     ref.invalidate(treasurySummaryProvider);
     ref.invalidate(treasuryTransactionsProvider);
     ref.invalidate(advancesProvider);
     ref.invalidate(myAdvancesProvider);
     ref.invalidate(payrollsProvider);
     ref.invalidate(myPayrollsProvider);
+    ref.invalidate(payrollDetailProvider);
     ref.invalidate(issuancesProvider);
     ref.invalidate(myIssuancesProvider);
     ref.invalidate(receiptsProvider);
     ref.invalidate(myReceiptsProvider);
+    ref.invalidate(advanceDetailProvider);
+    ref.invalidate(karagarAdvanceBalanceProvider);
+    ref.invalidate(usersProvider);
+    ref.invalidate(dashboardReportProvider);
+    ref.invalidate(meltingGroupReportProvider);
   }
 
   @override

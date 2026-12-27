@@ -57,14 +57,30 @@ class ReceiptRepository {
     required String receiptType,
     required double physicalWeightMg,
     String? notes,
+    double? ocrReadingGrams,
+    double? ocrConfidence,
+    String? ocrImagePath,
   }) async {
     try {
-      final res = await _dio.post('/material-receipts', data: {
+      final payload = {
         'jobId': jobId,
         'receiptType': receiptType,
         'physicalWeightMg': physicalWeightMg,
         if (notes != null) 'notes': notes,
-      });
+        if (ocrReadingGrams != null) 'ocrReadingGrams': ocrReadingGrams,
+        if (ocrConfidence != null) 'ocrConfidence': ocrConfidence,
+      };
+      final dataToSend = ocrImagePath == null
+          ? payload
+          : FormData.fromMap({
+              ...payload,
+              'ocrImage': await MultipartFile.fromFile(
+                ocrImagePath,
+                filename: 'receipt-scale-capture.jpg',
+              ),
+            });
+      final res =
+          await _dio.post('/material-receipts', data: dataToSend);
       final data = _safe(res.data);
       return MaterialReceipt.fromJson(data['data'] as Map<String, dynamic>);
     } on DioException catch (e) {

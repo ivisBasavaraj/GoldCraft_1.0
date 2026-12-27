@@ -12,6 +12,10 @@ class MaterialIssuance {
   final double? ocrConfidence;
   final String? ocrImageUrl;
   final DateTime? ocrCapturedAt;
+  final bool karagarVerified;
+  final double? karagarOcrGrams;
+  final String? karagarOcrImageUrl;
+  final DateTime? karagarOcrCapturedAt;
   final DateTime createdAt;
 
   const MaterialIssuance({
@@ -28,6 +32,10 @@ class MaterialIssuance {
     this.ocrConfidence,
     this.ocrImageUrl,
     this.ocrCapturedAt,
+    this.karagarVerified = false,
+    this.karagarOcrGrams,
+    this.karagarOcrImageUrl,
+    this.karagarOcrCapturedAt,
     required this.createdAt,
   });
 
@@ -57,6 +65,13 @@ class MaterialIssuance {
       ocrCapturedAt: json['ocrCapturedAt'] == null
           ? null
           : DateTime.tryParse(json['ocrCapturedAt'] as String)?.toLocal(),
+      karagarVerified: json['karagarVerified'] as bool? ?? false,
+      karagarOcrGrams: (json['karagarOcrGrams'] as num?)?.toDouble(),
+      karagarOcrImageUrl: json['karagarOcrImageUrl'] as String?,
+      karagarOcrCapturedAt: json['karagarOcrCapturedAt'] == null
+          ? null
+          : DateTime.tryParse(json['karagarOcrCapturedAt'] as String)
+              ?.toLocal(),
       createdAt: DateTime.parse(json['createdAt'] as String),
     );
   }

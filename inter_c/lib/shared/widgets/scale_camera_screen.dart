@@ -1,9 +1,11 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 import 'package:camera/camera.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image/image.dart' as img;
+import 'package:permission_handler/permission_handler.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/theme/colors.dart';
 
@@ -20,6 +22,16 @@ class OcrResult {
   });
 }
 
+/// Single source of truth for the scan frame so the blur cut-out
+/// and the border painter always line up.
+Rect _targetRectFor(Size size) => Rect.fromCenter(
+      center: Offset(size.width / 2, size.height * 0.42),
+      width: size.width * 0.75,
+      height: size.height * 0.18,
+    );
+
+const double _frameRadius = 10;
+
 class ScaleCameraScreen extends ConsumerStatefulWidget {
   const ScaleCameraScreen({super.key});
 
@@ -35,6 +47,8 @@ class _ScaleCameraScreenState extends ConsumerState<ScaleCameraScreen> {
   String? _error;
   OcrResult? _result;
 
+  bool get _cameraReady => _ctrl != null && _ctrl!.value.isInitialized;
+
   @override
   void initState() {
     super.initState();
@@ -47,6 +61,16 @@ class _ScaleCameraScreenState extends ConsumerState<ScaleCameraScreen> {
       _error = null;
     });
     try {
+      final permission = await Permission.camera.request();
+      if (!permission.isGranted) {
+        setState(() {
+          _error = permission.isPermanentlyDenied
+              ? 'Camera permission is denied. Enable it in app settings.'
+              : 'Camera permission is required to scan the scale.';
+          _initialising = false;
+        });
+        return;
+      }
       final cameras = await availableCameras();
       if (cameras.isEmpty) {
         setState(() {
@@ -79,7 +103,7 @@ class _ScaleCameraScreenState extends ConsumerState<ScaleCameraScreen> {
   }
 
   Future<void> _capture() async {
-    if (_ctrl == null || !_ctrl!.value.isInitialized || _scanning) return;
+    if (!_cameraReady || _scanning) return;
     setState(() {
       _scanning = true;
       _result = null;
@@ -131,17 +155,18 @@ class _ScaleCameraScreenState extends ConsumerState<ScaleCameraScreen> {
         });
       }
     } on DioException catch (e) {
-      if (mounted) setState(() {
-        final responseData = e.response?.data;
-        final message = responseData is Map
-            ? responseData['message'] as String?
-            : null;
-        _error = e.response?.statusCode == 422
-            ? 'Could not read digits — try better lighting or angle'
-            : message ?? 'OCR service is unavailable — tap Retry to try again';
-        _scanning = false;
-        _wakingUp = false;
-      });
+      if (mounted) {
+        setState(() {
+          final responseData = e.response?.data;
+          final message =
+              responseData is Map ? responseData['message'] as String? : null;
+          _error = e.response?.statusCode == 422
+              ? 'Could not read digits — try better lighting or angle'
+              : message ?? 'OCR service is unavailable — tap Retry to try again';
+          _scanning = false;
+          _wakingUp = false;
+        });
+      }
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -166,7 +191,8 @@ class _ScaleCameraScreenState extends ConsumerState<ScaleCameraScreen> {
       if (image == null) return imagePath;
 
       String two(int value) => value.toString().padLeft(2, '0');
-      final stamp = '${capturedAt.year}-${two(capturedAt.month)}-${two(capturedAt.day)} '
+      final stamp =
+          '${capturedAt.year}-${two(capturedAt.month)}-${two(capturedAt.day)} '
           '${two(capturedAt.hour)}:${two(capturedAt.minute)}:${two(capturedAt.second)}';
       final label = 'LIVE SCALE: ${valueGrams.toStringAsFixed(3)} g  |  $stamp';
       final barHeight = image.height < 800 ? 52 : 86;
@@ -203,6 +229,96 @@ class _ScaleCameraScreenState extends ConsumerState<ScaleCameraScreen> {
         _error = null;
       });
 
+  /// Full-screen camera preview, cropped (not stretched) to fill the area.
+  Widget _buildPreview() {
+    final size = _ctrl!.value.previewSize!;
+    return ClipRect(
+      child: FittedBox(
+        fit: BoxFit.cover,
+        child: SizedBox(
+          // previewSize is reported in landscape; swap for portrait.
+          width: size.height,
+          height: size.width,
+          child: CameraPreview(_ctrl!),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildScanArea() {
+    return LayoutBuilder(builder: (context, constraints) {
+      final size = Size(constraints.maxWidth, constraints.maxHeight);
+      final rect = _targetRectFor(size);
+
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          _buildPreview(),
+
+          // Blur + dim everywhere EXCEPT inside the scan frame.
+          ClipPath(
+            clipper: _OutsideTargetClipper(rect),
+            child: BackdropFilter(
+              filter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+              child: Container(color: Colors.black.withValues(alpha: 0.30)),
+            ),
+          ),
+
+          // Frame border + corner brackets (no fill, box stays clear).
+          IgnorePointer(
+            child: CustomPaint(painter: _FramePainter(rect)),
+          ),
+
+          // Hint above the frame.
+          Positioned(
+            left: 0,
+            right: 0,
+            top: rect.top - 40,
+            child: const IgnorePointer(
+              child: Text(
+                'Place the scale display inside the frame',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  shadows: [Shadow(color: Colors.black54, blurRadius: 6)],
+                ),
+              ),
+            ),
+          ),
+
+          if (_scanning)
+            Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const CircularProgressIndicator(
+                      color: GoldCraftColors.jewelryGold),
+                  if (_wakingUp) ...[
+                    const SizedBox(height: 16),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: Colors.black54,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Text(
+                        'Processing image...\nThis may take a few seconds',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.white70, fontSize: 13),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+        ],
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -220,47 +336,14 @@ class _ScaleCameraScreenState extends ConsumerState<ScaleCameraScreen> {
           ? const Center(
               child:
                   CircularProgressIndicator(color: GoldCraftColors.jewelryGold))
-          : _error != null && _ctrl == null
-              ? _ErrorView(message: _error!, onRetry: _initCamera)
+          : (!_cameraReady)
+              ? _ErrorView(
+                  message: _error ?? 'Camera is not available.',
+                  onRetry: _initCamera,
+                )
               : Column(
                   children: [
-                    Expanded(
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          CameraPreview(_ctrl!),
-                          CustomPaint(painter: _TargetOverlayPainter()),
-                          if (_scanning)
-                            Center(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const CircularProgressIndicator(
-                                      color: GoldCraftColors.jewelryGold),
-                                  if (_wakingUp) ...[
-                                    const SizedBox(height: 16),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 16, vertical: 8),
-                                      decoration: BoxDecoration(
-                                        color: Colors.black54,
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: const Text(
-                                        'Processing image...\nThis may take a few seconds',
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                            color: Colors.white70,
-                                            fontSize: 13),
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
+                    Expanded(child: _buildScanArea()),
                     Container(
                       color: const Color(0xFF1A1A1A),
                       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
@@ -282,38 +365,50 @@ class _ScaleCameraScreenState extends ConsumerState<ScaleCameraScreen> {
   }
 }
 
-class _TargetOverlayPainter extends CustomPainter {
+/// Clips to the whole area minus the scan frame, so the blur
+/// is applied only outside the frame.
+class _OutsideTargetClipper extends CustomClipper<Path> {
+  final Rect target;
+  const _OutsideTargetClipper(this.target);
+
+  @override
+  Path getClip(Size size) {
+    final outer = Path()..addRect(Offset.zero & size);
+    final hole = Path()
+      ..addRRect(
+          RRect.fromRectAndRadius(target, const Radius.circular(_frameRadius)));
+    return Path.combine(PathOperation.difference, outer, hole);
+  }
+
+  @override
+  bool shouldReclip(_OutsideTargetClipper old) => old.target != target;
+}
+
+class _FramePainter extends CustomPainter {
+  final Rect target;
+  const _FramePainter(this.target);
+
   @override
   void paint(Canvas canvas, Size size) {
-    final dimPaint = Paint()..color = Colors.black.withOpacity(0.45);
-    final targetRect = Rect.fromCenter(
-      center: Offset(size.width / 2, size.height * 0.42),
-      width: size.width * 0.75,
-      height: size.height * 0.18,
-    );
-
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), dimPaint);
-    canvas.drawRect(targetRect, Paint()..blendMode = BlendMode.clear);
-
     canvas.drawRRect(
-      RRect.fromRectAndRadius(targetRect, const Radius.circular(8)),
+      RRect.fromRectAndRadius(target, const Radius.circular(_frameRadius)),
       Paint()
-        ..color = GoldCraftColors.jewelryGold.withOpacity(0.8)
+        ..color = GoldCraftColors.jewelryGold.withValues(alpha: 0.8)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2,
     );
 
-    const len = 18.0;
+    const len = 22.0;
     final corners = [
-      [targetRect.topLeft, const Offset(len, 0), const Offset(0, len)],
-      [targetRect.topRight, const Offset(-len, 0), const Offset(0, len)],
-      [targetRect.bottomLeft, const Offset(len, 0), const Offset(0, -len)],
-      [targetRect.bottomRight, const Offset(-len, 0), const Offset(0, -len)],
+      [target.topLeft, const Offset(len, 0), const Offset(0, len)],
+      [target.topRight, const Offset(-len, 0), const Offset(0, len)],
+      [target.bottomLeft, const Offset(len, 0), const Offset(0, -len)],
+      [target.bottomRight, const Offset(-len, 0), const Offset(0, -len)],
     ];
     final cornerPaint = Paint()
       ..color = GoldCraftColors.jewelryGold
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.5
+      ..strokeWidth = 4
       ..strokeCap = StrokeCap.round;
 
     for (final c in corners) {
@@ -324,7 +419,7 @@ class _TargetOverlayPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_) => false;
+  bool shouldRepaint(_FramePainter old) => old.target != target;
 }
 
 class _CapturePanel extends StatelessWidget {
@@ -419,7 +514,7 @@ class _ResultPanel extends StatelessWidget {
             color: const Color(0xFF2A2A2A),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: GoldCraftColors.jewelryGold.withOpacity(0.4),
+              color: GoldCraftColors.jewelryGold.withValues(alpha: 0.4),
             ),
           ),
           child: Column(children: [

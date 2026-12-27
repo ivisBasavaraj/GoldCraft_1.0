@@ -44,10 +44,7 @@ class KaragarHomeScreen extends ConsumerWidget {
               .where((j) =>
                   j.status.name != 'completed' && j.status.name != 'cancelled')
               .toList();
-          final doneJobs = jobs
-              .where((j) =>
-                  j.status.name == 'completed' || j.status.name == 'cancelled')
-              .toList();
+          final doneCount = jobs.length - activeJobs.length;
 
           return RefreshIndicator(
             color: GcUi.green,
@@ -56,19 +53,19 @@ class KaragarHomeScreen extends ConsumerWidget {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
-                _buildSummaryBanner(jobs.length, activeJobs.length),
+                _buildSummaryBanner(activeJobs.length, doneCount),
+                const SizedBox(height: 16),
+                _CompletedWorkCard(
+                  count: doneCount,
+                  onTap: () => context.push('/completed-work'),
+                ),
                 const SizedBox(height: 22),
-                if (activeJobs.isNotEmpty) ...[
-                  _sectionTitle(Icons.handyman_outlined, 'My Work'),
-                  const SizedBox(height: 14),
+                _sectionTitle(Icons.handyman_outlined, 'My Work'),
+                const SizedBox(height: 14),
+                if (activeJobs.isEmpty)
+                  const _NoActiveJobs()
+                else
                   ...activeJobs.map((j) => KaragarJobCard(job: j)),
-                ],
-                if (doneJobs.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  _sectionTitle(Icons.task_alt_rounded, 'Completed Work'),
-                  const SizedBox(height: 14),
-                  ...doneJobs.map((j) => KaragarJobCard(job: j)),
-                ],
               ],
             ),
           );
@@ -103,7 +100,21 @@ class KaragarHomeScreen extends ConsumerWidget {
         ],
       );
 
-  Widget _buildSummaryBanner(int total, int active) {
+  Widget _buildSummaryBanner(int active, int completed) {
+    Widget stat(String value, String label) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(value,
+                style: const TextStyle(
+                  fontSize: 30,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                )),
+            Text(label,
+                style: const TextStyle(fontSize: 12, color: Colors.white70)),
+          ],
+        );
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -134,45 +145,128 @@ class KaragarHomeScreen extends ConsumerWidget {
             child: const Icon(Icons.work_rounded, color: GcUi.gold, size: 32),
           ),
           const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('My Work Summary',
-                    style: TextStyle(fontSize: 14, color: Colors.white70)),
-                const SizedBox(height: 2),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    '$active active job${active != 1 ? 's' : ''}',
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+          const Expanded(
+            child: Text('My Work\nSummary',
+                style: TextStyle(
+                    fontSize: 16,
+                    height: 1.25,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white)),
           ),
+          stat('$active', 'Active'),
           Container(
               width: 1,
-              height: 48,
+              height: 44,
               margin: const EdgeInsets.symmetric(horizontal: 14),
               color: Colors.white.withValues(alpha: 0.3)),
-          Column(
+          stat('$completed', 'Completed'),
+        ],
+      ),
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Entry card that opens the Completed Work page
+// -----------------------------------------------------------------------------
+class _CompletedWorkCard extends StatelessWidget {
+  final int count;
+  final VoidCallback onTap;
+  const _CompletedWorkCard({required this.count, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(22),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: GcUi.border),
+          ),
+          child: Row(
             children: [
-              Text('$total',
-                  style: const TextStyle(
-                    fontSize: 32,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                  )),
-              const Text('Total',
-                  style: TextStyle(fontSize: 13, color: Colors.white70)),
+              Container(
+                width: 44,
+                height: 44,
+                decoration: const BoxDecoration(
+                  color: GcUi.greenTint,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.task_alt_rounded,
+                    color: GcUi.green, size: 24),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Completed Work',
+                        style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: GcUi.ink)),
+                    const SizedBox(height: 2),
+                    Text(
+                      count == 0
+                          ? 'No finished jobs yet'
+                          : '$count finished job${count == 1 ? '' : 's'}',
+                      style:
+                          const TextStyle(fontSize: 12, color: GcUi.muted),
+                    ),
+                  ],
+                ),
+              ),
+              if (count > 0)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  margin: const EdgeInsets.only(right: 6),
+                  decoration: BoxDecoration(
+                    color: GcUi.greenTint,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text('$count',
+                      style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: GcUi.green)),
+                ),
+              const Icon(Icons.chevron_right_rounded, color: GcUi.muted),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NoActiveJobs extends StatelessWidget {
+  const _NoActiveJobs();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+      decoration: GcUi.card(radius: 22, color: GcUi.ivory),
+      child: const Column(
+        children: [
+          Icon(Icons.work_outline_rounded, size: 36, color: GcUi.hint),
+          SizedBox(height: 10),
+          Text('No active jobs',
+              style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: GcUi.ink)),
+          SizedBox(height: 4),
+          Text('New work will show up here once it is assigned.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: GcUi.muted)),
         ],
       ),
     );

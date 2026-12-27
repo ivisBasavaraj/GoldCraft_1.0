@@ -47,11 +47,26 @@ final jobsByKaragarProvider =
     FutureProvider.family<List<Job>, String>((ref, karagarId) async {
   final dio = ref.read(dioProvider);
   try {
-    final res = await dio.get('/jobs', queryParameters: {'karagarId': karagarId});
+    final res =
+        await dio.get('/jobs', queryParameters: {'karagarId': karagarId});
     final d = _safe(res.data);
     final inner = d['data'] as Map<String, dynamic>? ?? {};
     final list = (inner['items'] as List<dynamic>?) ?? [];
     return list.map((j) => Job.fromJson(j as Map<String, dynamic>)).toList();
+  } on DioException catch (e) {
+    throw mapDioError(e);
+  }
+});
+
+final jobProvider = FutureProvider.family<Job, String>((ref, jobId) async {
+  final dio = ref.read(dioProvider);
+  try {
+    final res = await dio.get('/jobs/$jobId');
+    final data = _safe(res.data)['data'];
+    if (data is! Map<String, dynamic>) {
+      throw const FormatException('Job response is missing job data.');
+    }
+    return Job.fromJson(data);
   } on DioException catch (e) {
     throw mapDioError(e);
   }

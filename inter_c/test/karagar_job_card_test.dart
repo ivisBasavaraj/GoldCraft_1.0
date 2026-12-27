@@ -16,6 +16,7 @@ import 'package:inter_c/features/jobs/presentation/widgets/karagar_job_card.dart
 import 'package:inter_c/features/material_issuance/data/issuance_provider.dart';
 import 'package:inter_c/features/material_issuance/domain/issuance_model.dart';
 import 'package:inter_c/features/material_receipts/data/receipts_provider.dart';
+import 'package:inter_c/features/material_receipts/domain/receipt_model.dart';
 
 void main() {
   testWidgets('tapping a job card opens that job once', (tester) async {
@@ -109,6 +110,38 @@ void main() {
     expect(find.text('Job Details'), findsOneWidget);
     expect(find.text('Start Work'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('gold tracking sums active issue and receipt transactions',
+      (tester) async {
+    final listJob = _job();
+    final currentJob = _job(issuedWeightGrams: 100, returnedWeightGrams: 0);
+    final router = await _pumpHomeWithDetails(
+      tester,
+      listJob,
+      detailJob: currentJob,
+      issuances: [
+        _issuance(listJob, id: 'active-issuance', grams: 12),
+        _issuance(listJob, id: 'reversed-issuance', grams: 6, reversed: true),
+      ],
+      receipts: [
+        _receipt(listJob, id: 'active-receipt', grams: 0.001),
+        _receipt(listJob, id: 'reversed-receipt', grams: 2, reversed: true),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.tap(find.text('Gold Ring'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Weight'), findsNothing);
+    expect(find.text('Gold Ring'), findsOneWidget);
+    expect(find.text('Issued'), findsOneWidget);
+    expect(find.text('Returned'), findsOneWidget);
+    expect(find.text('Outstanding'), findsOneWidget);
+    expect(find.text('12.000 g'), findsNWidgets(2));
+    expect(find.text('0.001 g'), findsOneWidget);
+    expect(find.text('11.999 g'), findsOneWidget);
   });
 
   testWidgets('Gold Issued keeps OCR evidence column without a scan',
@@ -213,6 +246,8 @@ Future<GoRouter> _pumpHomeWithDetails(
   WidgetTester tester,
   Job job, {
   List<MaterialIssuance> issuances = const [],
+  List<MaterialReceipt> receipts = const [],
+  Job? detailJob,
 }) async {
   SharedPreferences.setMockInitialValues({
     AppConstants.keyAccessToken: 'test-token',
@@ -237,8 +272,9 @@ Future<GoRouter> _pumpHomeWithDetails(
       overrides: [
         authRepositoryProvider.overrideWithValue(_FakeAuthRepository()),
         myJobsProvider.overrideWith((ref) async => [job]),
+        jobProvider(job.id).overrideWith((ref) async => detailJob ?? job),
         myIssuancesProvider(job.id).overrideWith((ref) async => issuances),
-        myReceiptsProvider(job.id).overrideWith((ref) async => []),
+        myReceiptsProvider(job.id).overrideWith((ref) async => receipts),
       ],
       child: MaterialApp.router(
         routerConfig: router,
@@ -256,17 +292,58 @@ Future<GoRouter> _pumpHomeWithDetails(
   return router;
 }
 
-Job _job({String id = 'job-123'}) => Job(
+Job _job({
+  String id = 'job-123',
+  double requiredWeightGrams = 10,
+  double issuedWeightGrams = 10,
+  double returnedWeightGrams = 0,
+}) =>
+    Job(
       id: id,
       jobNumber: '1001',
       title: 'Gold Ring',
-      requiredWeightGrams: 10,
+      requiredWeightGrams: requiredWeightGrams,
       dueDate: DateTime(2026, 12, 1),
       status: JobStatus.assigned,
       karagarId: 'karagar-1',
       karagarName: 'Test Karagar',
-      issuedWeightGrams: 10,
-      returnedWeightGrams: 0,
+      issuedWeightGrams: issuedWeightGrams,
+      returnedWeightGrams: returnedWeightGrams,
+      createdAt: DateTime(2026, 11, 1),
+    );
+
+MaterialIssuance _issuance(
+  Job job, {
+  required String id,
+  required double grams,
+  bool reversed = false,
+}) =>
+    MaterialIssuance(
+      id: id,
+      transactionId: id,
+      jobId: job.id,
+      karagarId: job.karagarId,
+      karagarName: job.karagarName,
+      physicalWeightGrams: grams,
+      reversed: reversed,
+      createdAt: DateTime(2026, 11, 1),
+    );
+
+MaterialReceipt _receipt(
+  Job job, {
+  required String id,
+  required double grams,
+  bool reversed = false,
+}) =>
+    MaterialReceipt(
+      id: id,
+      transactionId: id,
+      jobId: job.id,
+      karagarId: job.karagarId,
+      karagarName: job.karagarName,
+      receiptType: 'finished',
+      physicalWeightGrams: grams,
+      reversed: reversed,
       createdAt: DateTime(2026, 11, 1),
     );
 
