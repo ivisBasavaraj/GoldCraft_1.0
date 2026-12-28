@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:dio/dio.dart';
 import '../../data/jobs_provider.dart';
 import '../../domain/job_model.dart';
 import '../../../auth/domain/auth_provider.dart';
+import '../../../../core/network/dio_client.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../shared/widgets/gc_states.dart';
 import '../../../../shared/widgets/gc_badge.dart';
@@ -33,7 +35,9 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
     final jobsAsync = ref.watch(allJobsProvider(_statusFilter));
     // Used only to show the counts on the filter pills.
     final allJobs = ref.watch(allJobsProvider(null)).valueOrNull;
-    final isAdmin = ref.watch(authUserProvider).valueOrNull?.isAdmin == true;
+    final user = ref.watch(authUserProvider).valueOrNull;
+    final isAdmin = user?.isAdmin == true;
+    final canDeleteJobs = user?.canManageGold == true;
 
     return GcScaffold(
       isAdmin: isAdmin,
@@ -78,7 +82,10 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                     itemCount: jobs.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 12),
-                    itemBuilder: (_, i) => _JobListTile(job: jobs[i]),
+                    itemBuilder: (_, i) => _JobListTile(
+                      job: jobs[i],
+                      canDelete: canDeleteJobs,
+                    ),
                   ),
                 );
               },
@@ -181,12 +188,14 @@ class _StatusPill extends StatelessWidget {
 // -----------------------------------------------------------------------------
 // Job card with a coloured accent strip (gold, or red-orange when overdue)
 // -----------------------------------------------------------------------------
-class _JobListTile extends StatelessWidget {
+class _JobListTile extends ConsumerWidget {
   final Job job;
-  const _JobListTile({required this.job});
+  final bool canDelete;
+
+  const _JobListTile({required this.job, required this.canDelete});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final isOverdue = job.dueDate.isBefore(DateTime.now()) &&
         job.status != JobStatus.completed &&
         job.status != JobStatus.cancelled;
@@ -231,11 +240,10 @@ class _JobListTile extends StatelessWidget {
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
-                                            fontSize: 18,
+                                            fontSize: 16,
                                             fontWeight: FontWeight.w800,
                                             color: GcUi.ink)),
                                   ),
-                                  _statusBadge(job.status),
                                 ],
                               ),
                               const SizedBox(height: 6),
@@ -273,12 +281,24 @@ class _JobListTile extends StatelessWidget {
                             ],
                           ),
                         ),
+                        const SizedBox(width: 8),
+                        _statusBadge(job.status),
+                        const SizedBox(width: 4),
                         const Icon(Icons.chevron_right_rounded,
                             color: GcUi.ink, size: 26),
                       ],
                     ),
                   ),
                 ),
+                if (canDelete)
+                  IconButton(
+                    tooltip: 'Delete job',
+                    icon: const Icon(
+                      Icons.delete_outline_rounded,
+                      color: GcUi.red,
+                    ),
+                    onPressed: () => _delete(context, ref),
+                  ),
               ],
             ),
           ),
@@ -295,6 +315,44 @@ class _JobListTile extends StatelessWidget {
       JobStatus.completed => (GoldCraftBadgeType.success, 'Done'),
       JobStatus.cancelled => (GoldCraftBadgeType.error, 'Cancelled'),
     };
-    return GoldCraftBadge(label: label, type: type);
+    return Transform.scale(
+      scale: 0.9,
+      child: GoldCraftBadge(label: label, type: type),
+    );
+  }
+
+  Future<void> _delete(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete job?'),
+        content: Text(
+          'Remove job #${job.jobNumber} from Job History? Gold and verification records will be kept for audit.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    try {
+      await ref.read(dioProvider).delete('/jobs/${job.id}');
+      ref.invalidate(allJobsProvider);
+      ref.invalidate(myJobsProvider);
+      ref.invalidate(jobProvider(job.id));
+      if (context.mounted) gcSnack(context, 'Job #${job.jobNumber} deleted');
+    } on DioException catch (e) {
+      if (context.mounted) {
+        gcSnack(context, mapDioError(e).message, error: true);
+      }
+    }
   }
 }
