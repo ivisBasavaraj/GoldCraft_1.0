@@ -8,6 +8,7 @@ import '../../../../shared/widgets/gc_ui.dart';
 import '../../../../features/jobs/presentation/screens/karagar_home_screen.dart'
     show KaragarBottomNav;
 import '../../../../features/karagars/presentation/widgets/karagar_avatar.dart';
+import '../../../../features/karagars/data/karagars_provider.dart';
 
 class SettingsScreen extends ConsumerWidget {
   final String title;
@@ -18,6 +19,17 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authUserProvider).valueOrNull;
     final isAdmin = user?.isAdmin == true;
+    final karagars = user?.isKaragar == true
+        ? ref.watch(karagarsProvider).valueOrNull
+        : null;
+    final linkedKaragar = karagars == null || user?.employeeCode == null
+        ? null
+        : karagars
+            .where((k) => k.employeeCode == user!.employeeCode)
+            .firstOrNull;
+    final profileAvatarUrl = user?.isKaragar == true
+        ? linkedKaragar?.avatarUrl ?? user?.avatarUrl
+        : user?.avatarUrl;
 
     return GcScaffold(
       isAdmin: isAdmin,
@@ -55,7 +67,7 @@ class SettingsScreen extends ConsumerWidget {
               children: [
                 KaragarAvatar(
                   name: user?.name ?? '',
-                  imageUrl: user?.avatarUrl,
+                  imageUrl: profileAvatarUrl,
                   size: 84,
                   backgroundColor: GcUi.goldTint,
                   foregroundColor: GcUi.ink,
