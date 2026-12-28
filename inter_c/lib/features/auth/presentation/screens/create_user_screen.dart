@@ -99,16 +99,17 @@ class _CreateUserScreenState extends ConsumerState<CreateUserScreen> {
                   _linkedKaragarId = null;
                 }),
               ),
-              const SizedBox(width: 12),
-              _RoleCard(
-                label: 'Karagar',
-                icon: Icons.handyman_outlined,
-                description: 'View own jobs & gold',
-                selected: _role == 'karagar',
-                color: GcUi.blue,
-                bg: GcUi.blueTint,
-                onTap: () => setState(() => _role = 'karagar'),
-              ),
+              // Temporarily hidden: admins can create manager accounts only.
+              // const SizedBox(width: 12),
+              // _RoleCard(
+              //   label: 'Karagar',
+              //   icon: Icons.handyman_outlined,
+              //   description: 'View own jobs & gold',
+              //   selected: _role == 'karagar',
+              //   color: GcUi.blue,
+              //   bg: GcUi.blueTint,
+              //   onTap: () => setState(() => _role = 'karagar'),
+              // ),
             ]),
             const SizedBox(height: 24),
 
