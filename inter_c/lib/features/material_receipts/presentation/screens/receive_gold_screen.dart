@@ -195,26 +195,6 @@ class _ReceiveGoldScreenState extends ConsumerState<ReceiveGoldScreen> {
               onScan: _scanScale,
             ),
             const SizedBox(height: 20),
-            const GcSectionLabel('Physical Weight (grams)'),
-            TextFormField(
-              controller: _weightCtrl,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              style: const TextStyle(
-                  fontSize: 20, fontWeight: FontWeight.w800, color: GcUi.ink),
-              decoration: GcUi.input(
-                hint: 'e.g. 118.200',
-                icon: Icons.scale_outlined,
-              ).copyWith(suffixText: 'g'),
-              validator: (v) {
-                if (v == null || v.trim().isEmpty) return 'Required';
-                final n = double.tryParse(v.trim());
-                if (n == null) return 'Invalid number';
-                if (n <= 0) return 'Must be greater than zero';
-                return null;
-              },
-            ),
-            const SizedBox(height: 20),
             const GcSectionLabel('Notes (optional)'),
             TextFormField(
               controller: _notesCtrl,
