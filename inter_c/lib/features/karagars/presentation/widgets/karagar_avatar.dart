@@ -21,17 +21,6 @@ class KaragarAvatar extends StatelessWidget {
     this.borderWidth = 0,
   });
 
-  String _resolveImageUrl(String url) {
-    final imageUri = Uri.parse(url);
-    if (imageUri.hasScheme) return imageUri.toString();
-
-    final baseUrl = AppConstants.apiBaseUrl.endsWith('/')
-        ? AppConstants.apiBaseUrl
-        : '${AppConstants.apiBaseUrl}/';
-    final relativePath = url.replaceFirst(RegExp(r'^/+'), '');
-    return Uri.parse(baseUrl).resolve(relativePath).toString();
-  }
-
   @override
   Widget build(BuildContext context) {
     final fallback = SizedBox(
@@ -68,7 +57,7 @@ class KaragarAvatar extends StatelessWidget {
         child: image == null || image.trim().isEmpty
             ? fallback
             : Image.network(
-                _resolveImageUrl(image),
+                AppConstants.resolveMediaUrl(image),
                 width: size,
                 height: size,
                 fit: BoxFit.cover,

@@ -11,6 +11,18 @@ class AppConstants {
   );
   static const Duration apiTimeout = Duration(seconds: 60);
 
+  static String resolveMediaUrl(String url) {
+    final mediaUri = Uri.parse(url);
+    if (mediaUri.hasScheme) return mediaUri.toString();
+    final apiUri = Uri.parse(apiBaseUrl);
+    final origin = Uri(
+      scheme: apiUri.scheme,
+      host: apiUri.host,
+      port: apiUri.hasPort ? apiUri.port : null,
+    );
+    return origin.resolve(url).toString();
+  }
+
   // Storage keys
   static const String keyAccessToken = 'gc_access_token';
   static const String keyRefreshToken = 'gc_refresh_token';

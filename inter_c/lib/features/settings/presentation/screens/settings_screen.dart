@@ -7,6 +7,8 @@ import '../../../../core/theme/colors.dart';
 import '../../../../shared/widgets/gc_ui.dart';
 import '../../../../features/jobs/presentation/screens/karagar_home_screen.dart'
     show KaragarBottomNav;
+import '../../../../features/karagars/presentation/widgets/karagar_avatar.dart';
+import '../../../../features/karagars/data/karagars_provider.dart';
 
 class SettingsScreen extends ConsumerWidget {
   final String title;
@@ -16,6 +18,11 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authUserProvider).valueOrNull;
+    final karagarProfile = user?.karagarId == null
+        ? null
+        : ref.watch(karagarsProvider).valueOrNull
+            ?.where((karagar) => karagar.id == user!.karagarId)
+            .firstOrNull;
     final isAdmin = user?.isAdmin == true;
 
     return GcScaffold(
@@ -52,25 +59,14 @@ class SettingsScreen extends ConsumerWidget {
             ),
             child: Row(
               children: [
-                Container(
-                  width: 84,
-                  height: 84,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: GcUi.goldTint,
-                    border: Border.all(color: GcUi.gold, width: 3),
-                  ),
-                  child: Center(
-                    child: Text(
-                      (user?.name.isNotEmpty == true)
-                          ? user!.name[0].toUpperCase()
-                          : '?',
-                      style: const TextStyle(
-                          fontSize: 38,
-                          fontWeight: FontWeight.w800,
-                          color: GcUi.ink),
-                    ),
-                  ),
+                KaragarAvatar(
+                  name: user?.name ?? '',
+                  imageUrl: user?.avatarUrl ?? karagarProfile?.avatarUrl,
+                  size: 84,
+                  backgroundColor: GcUi.goldTint,
+                  foregroundColor: GcUi.ink,
+                  borderColor: GcUi.gold,
+                  borderWidth: 3,
                 ),
                 const SizedBox(width: 16),
                 Expanded(
