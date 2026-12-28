@@ -66,26 +66,43 @@ class _AddKaragarScreenState extends ConsumerState<AddKaragarScreen> {
     setState(() => _isSubmitting = true);
     try {
       final dio = ref.read(dioProvider);
-      await dio.post('/karagars', data: FormData.fromMap({
-        'name': _nameCtrl.text.trim(),
-        'specialization': _specCtrl.text.trim(),
-        'username': _usernameCtrl.text.trim().toLowerCase(),
-        'password': _passwordCtrl.text,
-        if (_phoneCtrl.text.trim().isNotEmpty) 'phone': _phoneCtrl.text.trim(),
-        'avatar': MultipartFile.fromBytes(
-          profilePictureBytes,
-          filename: profilePictureFilename,
-        ),
-        'govtIdDocument': MultipartFile.fromBytes(
-          govtIdBytes,
-          filename: govtIdFilename,
-        ),
-      }));
+      await dio.post('/karagars',
+          data: FormData.fromMap({
+            'name': _nameCtrl.text.trim(),
+            'specialization': _specCtrl.text.trim(),
+            'username': _usernameCtrl.text.trim().toLowerCase(),
+            'password': _passwordCtrl.text,
+            if (_phoneCtrl.text.trim().isNotEmpty)
+              'phone': _phoneCtrl.text.trim(),
+            'avatar': MultipartFile.fromBytes(
+              profilePictureBytes,
+              filename: profilePictureFilename,
+            ),
+            'govtIdDocument': MultipartFile.fromBytes(
+              govtIdBytes,
+              filename: govtIdFilename,
+            ),
+          }));
       if (!mounted) return;
       ref.invalidate(karagarsProvider);
       gcSnack(context, 'Karagar registered successfully');
       context.pop();
-    } on DioException catch (e) {
+    } on DioException catch (e, stackTrace) {
+      debugPrint('Karagar registration request failed.');
+      debugPrint('Request: ${e.requestOptions.method} ${e.requestOptions.uri}');
+      debugPrint('Dio error type: ${e.type}');
+      debugPrint('Dio message: ${e.message ?? '<none>'}');
+      debugPrint('Underlying error: ${e.error ?? '<none>'}');
+      debugPrint('HTTP status: ${e.response?.statusCode ?? '<no response>'}');
+      debugPrint(
+          'HTTP status message: ${e.response?.statusMessage ?? '<none>'}');
+      debugPrint('Server response body: ${e.response?.data ?? '<empty>'}');
+      final requestId = e.response?.headers.value('x-request-id');
+      if (requestId != null) debugPrint('Server request ID: $requestId');
+      debugPrintStack(
+        label: 'Client stack trace (not the server stack trace)',
+        stackTrace: stackTrace,
+      );
       if (!mounted) return;
       gcSnack(context, mapDioError(e).message, error: true);
     } finally {
@@ -96,14 +113,22 @@ class _AddKaragarScreenState extends ConsumerState<AddKaragarScreen> {
   Future<void> _chooseGovtId() async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
-      builder: (context) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        ListTile(leading: const Icon(Icons.photo_camera_outlined), title: const Text('Take a photo'), onTap: () => Navigator.pop(context, ImageSource.camera)),
-        ListTile(leading: const Icon(Icons.photo_library_outlined), title: const Text('Choose from gallery'), onTap: () => Navigator.pop(context, ImageSource.gallery)),
+      builder: (context) => SafeArea(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+        ListTile(
+            leading: const Icon(Icons.photo_camera_outlined),
+            title: const Text('Take a photo'),
+            onTap: () => Navigator.pop(context, ImageSource.camera)),
+        ListTile(
+            leading: const Icon(Icons.photo_library_outlined),
+            title: const Text('Choose from gallery'),
+            onTap: () => Navigator.pop(context, ImageSource.gallery)),
       ])),
     );
     if (source == null) return;
     try {
-      final image = await _imagePicker.pickImage(source: source, imageQuality: 85, maxWidth: 1600, maxHeight: 1600);
+      final image = await _imagePicker.pickImage(
+          source: source, imageQuality: 85, maxWidth: 1600, maxHeight: 1600);
       if (image == null || !mounted) return;
       final bytes = await image.readAsBytes();
       if (bytes.isEmpty) {
@@ -116,7 +141,8 @@ class _AddKaragarScreenState extends ConsumerState<AddKaragarScreen> {
         _govtIdError = null;
       });
     } on PlatformException catch (e) {
-      if (mounted) gcSnack(context, e.message ?? 'Unable to select document', error: true);
+      if (mounted)
+        gcSnack(context, e.message ?? 'Unable to select document', error: true);
     }
   }
 
@@ -164,9 +190,10 @@ class _AddKaragarScreenState extends ConsumerState<AddKaragarScreen> {
         return;
       }
       setState(() {
-        _profilePictureFilename = imageBytes.length > maxKaragarProfilePictureBytes
-            ? 'karagar-profile.jpg'
-            : image.name;
+        _profilePictureFilename =
+            imageBytes.length > maxKaragarProfilePictureBytes
+                ? 'karagar-profile.jpg'
+                : image.name;
         _profilePictureBytes = normalizedImage;
         _profilePictureError = null;
       });
@@ -218,9 +245,12 @@ class _AddKaragarScreenState extends ConsumerState<AddKaragarScreen> {
                   label: 'Password',
                   icon: Icons.lock_outline_rounded,
                   suffix: IconButton(
-                    icon: Icon(_obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+                    icon: Icon(_obscurePassword
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined),
                     color: GcUi.muted,
-                    onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                    onPressed: () =>
+                        setState(() => _obscurePassword = !_obscurePassword),
                   ),
                 ),
                 validator: (value) {
@@ -313,18 +343,46 @@ class _AddKaragarScreenState extends ConsumerState<AddKaragarScreen> {
             decoration: GcUi.card(radius: 18),
             child: _govtIdBytes == null
                 ? Row(children: [
-                    Container(width: 64, height: 64, decoration: BoxDecoration(color: GcUi.ivory, borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.badge_outlined, color: GcUi.hint, size: 32)),
+                    Container(
+                        width: 64,
+                        height: 64,
+                        decoration: BoxDecoration(
+                            color: GcUi.ivory,
+                            borderRadius: BorderRadius.circular(12)),
+                        child: const Icon(Icons.badge_outlined,
+                            color: GcUi.hint, size: 32)),
                     const SizedBox(width: 14),
-                    Expanded(child: OutlinedButton.icon(onPressed: _isSubmitting ? null : _chooseGovtId, icon: const Icon(Icons.upload_file_rounded), label: const Text('Upload Aadhaar / PAN / Voter ID'))),
+                    Expanded(
+                        child: OutlinedButton.icon(
+                            onPressed: _isSubmitting ? null : _chooseGovtId,
+                            icon: const Icon(Icons.upload_file_rounded),
+                            label:
+                                const Text('Upload Aadhaar / PAN / Voter ID'))),
                   ])
                 : Row(children: [
-                    ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.memory(_govtIdBytes!, width: 64, height: 64, fit: BoxFit.cover)),
+                    ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: Image.memory(_govtIdBytes!,
+                            width: 64, height: 64, fit: BoxFit.cover)),
                     const SizedBox(width: 14),
-                    Expanded(child: Text(_govtIdFilename ?? 'Government ID selected', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, color: GcUi.ink))),
-                    IconButton(onPressed: _isSubmitting ? null : _chooseGovtId, icon: const Icon(Icons.edit_outlined)),
+                    Expanded(
+                        child: Text(_govtIdFilename ?? 'Government ID selected',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w700, color: GcUi.ink))),
+                    IconButton(
+                        onPressed: _isSubmitting ? null : _chooseGovtId,
+                        icon: const Icon(Icons.edit_outlined)),
                   ]),
           ),
-          if (_govtIdError != null) Padding(padding: const EdgeInsets.only(left: 12, top: 6), child: Text(_govtIdError!, style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12))),
+          if (_govtIdError != null)
+            Padding(
+                padding: const EdgeInsets.only(left: 12, top: 6),
+                child: Text(_govtIdError!,
+                    style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                        fontSize: 12))),
         ]),
       );
 

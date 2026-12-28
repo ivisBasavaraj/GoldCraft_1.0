@@ -87,4 +87,3 @@ class IssuanceRepository {
 final issuanceRepositoryProvider = Provider<IssuanceRepository>(
   (ref) => IssuanceRepository(ref.read(dioProvider)),
 );
-

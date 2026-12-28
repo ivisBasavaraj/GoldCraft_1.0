@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.interc.inter_c"
-    compileSdk = 35
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

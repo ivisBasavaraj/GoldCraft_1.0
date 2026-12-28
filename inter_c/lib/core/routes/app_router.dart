@@ -192,15 +192,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/profile',
-        builder: (_, __) {
-          final user = ref.read(authUserProvider).valueOrNull;
-          // A Karagar sees the same complete profile record, including the
-          // manager-uploaded image and workshop details.
-          if (user?.isKaragar == true && user?.karagarId != null) {
-            return KaragarProfileScreen(karagarId: user!.karagarId!);
-          }
-          return const SettingsScreen(title: 'Profile');
-        },
+        builder: (_, __) => const SettingsScreen(title: 'Profile'),
       ),
     ],
     errorBuilder: (_, state) => Scaffold(
