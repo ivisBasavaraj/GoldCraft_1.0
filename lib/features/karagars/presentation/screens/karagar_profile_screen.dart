@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/network/dio_client.dart';
-import '../../../../core/constants/app_constants.dart';
 import '../../data/karagars_provider.dart';
 import '../../../jobs/data/jobs_provider.dart';
 import '../../../advances/data/advances_provider.dart';
@@ -395,11 +394,7 @@ class _GovtIdCard extends StatelessWidget {
   const _GovtIdCard({required this.url, required this.primary});
 
   String _fullUrl(String path) {
-    if (path.startsWith('http')) return path;
-    final base = AppConstants.apiBaseUrl.endsWith('/')
-        ? AppConstants.apiBaseUrl.substring(0, AppConstants.apiBaseUrl.length - 1)
-        : AppConstants.apiBaseUrl;
-    return '$base$path';
+    return KaragarAvatar.resolveImageUrl(path);
   }
 
   @override

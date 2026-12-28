@@ -21,15 +21,19 @@ class KaragarAvatar extends StatelessWidget {
     this.borderWidth = 0,
   });
 
-  String _resolveImageUrl(String url) {
+  static String resolveImageUrl(String url) {
     final imageUri = Uri.parse(url);
     if (imageUri.hasScheme) return imageUri.toString();
 
-    final baseUrl = AppConstants.apiBaseUrl.endsWith('/')
-        ? AppConstants.apiBaseUrl
-        : '${AppConstants.apiBaseUrl}/';
-    final relativePath = url.replaceFirst(RegExp(r'^/+'), '');
-    return Uri.parse(baseUrl).resolve(relativePath).toString();
+    // Uploaded files are served from the API host root (/uploads), while the
+    // configured API URL includes its version prefix (for example /api/v1).
+    final apiUri = Uri.parse(AppConstants.apiBaseUrl);
+    final root = Uri(
+      scheme: apiUri.scheme,
+      host: apiUri.host,
+      port: apiUri.hasPort ? apiUri.port : null,
+    );
+    return root.resolve('/${url.replaceFirst(RegExp(r'^/+'), '')}').toString();
   }
 
   @override
@@ -68,7 +72,7 @@ class KaragarAvatar extends StatelessWidget {
         child: image == null || image.trim().isEmpty
             ? fallback
             : Image.network(
-                _resolveImageUrl(image),
+                resolveImageUrl(image),
                 width: size,
                 height: size,
                 fit: BoxFit.cover,
