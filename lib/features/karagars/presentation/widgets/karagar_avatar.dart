@@ -25,15 +25,14 @@ class KaragarAvatar extends StatelessWidget {
     final imageUri = Uri.parse(url);
     if (imageUri.hasScheme) return imageUri.toString();
 
-    // Uploaded files are served from the API host root (/uploads), while the
-    // configured API URL includes its version prefix (for example /api/v1).
-    final apiUri = Uri.parse(AppConstants.apiBaseUrl);
-    final root = Uri(
-      scheme: apiUri.scheme,
-      host: apiUri.host,
-      port: apiUri.hasPort ? apiUri.port : null,
-    );
-    return root.resolve('/${url.replaceFirst(RegExp(r'^/+'), '')}').toString();
+    // Keep uploaded files under the configured API prefix. Gold-backend serves
+    // both /uploads and /api/v1/uploads, but proxies commonly expose only the
+    // versioned API path.
+    final baseUrl = AppConstants.apiBaseUrl.endsWith('/')
+        ? AppConstants.apiBaseUrl
+        : '${AppConstants.apiBaseUrl}/';
+    final relativePath = url.replaceFirst(RegExp(r'^/+'), '');
+    return Uri.parse(baseUrl).resolve(relativePath).toString();
   }
 
   @override
