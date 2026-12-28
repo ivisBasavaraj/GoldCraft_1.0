@@ -57,7 +57,7 @@ Future<void> _verifyTransaction(
         ? '/jobs/$jobId/issuances/$recordId/verify-ocr'
         : '/material-receipts/$recordId/verify-ocr';
 
-    await dio.post(
+    final response = await dio.post(
       path,
       data: FormData.fromMap({
         'karagarOcrGrams': result.valueGrams,
@@ -67,6 +67,36 @@ Future<void> _verifyTransaction(
         ),
       }),
     );
+
+    final responseData = response.data is Map ? response.data['data'] : null;
+    if (kind == _TxKind.issuance &&
+        responseData is Map &&
+        responseData['ocrMatch'] == false) {
+      if (context.mounted) {
+        await _showOcrMismatchDialog(
+          context,
+          {
+            'data': {
+              'managerIssuedWeight': responseData['managerIssuedWeight'],
+              'ocrDetectedWeight': responseData['ocrDetectedWeight'],
+              'diff': responseData['difference'],
+              'tolerance': responseData['tolerance'] ?? 0.5,
+            },
+          },
+          'The scale reading does not match the manager’s issued weight.',
+        );
+      }
+      return;
+    }
+
+    if (kind == _TxKind.issuance &&
+        responseData is Map &&
+        responseData['ocrMatch'] == true) {
+      await dio.patch(
+        '/jobs/$jobId/issuances/$recordId/verification',
+        data: {'status': 'Verified'},
+      );
+    }
 
     // Step 3: refresh lists so the row turns green
     if (!context.mounted) return;
@@ -98,10 +128,16 @@ Future<void> _showOcrMismatchDialog(
   String fallbackMessage,
 ) {
   final data = body is Map ? body['data'] : null;
-  final managerReading = data is Map ? data['managerOcrGrams'] : null;
-  final karagarReading = data is Map ? data['karagarOcrGrams'] : null;
-  final difference = data is Map ? data['diff'] : null;
-  final tolerance = data is Map ? data['tolerance'] : null;
+  final managerReading = data is Map
+      ? (data['managerOcrGrams'] ??
+          data['managerIssuedWeight'] ??
+          data['recordedWeightGrams'])
+      : null;
+  final karagarReading = data is Map
+      ? (data['karagarOcrGrams'] ?? data['ocrDetectedWeight'])
+      : null;
+  final difference = data is Map ? (data['diff'] ?? data['difference']) : null;
+  final tolerance = data is Map ? data['tolerance'] ?? 0.5 : null;
 
   String grams(dynamic value) =>
       value is num ? '${value.toStringAsFixed(3)} g' : 'Unavailable';
