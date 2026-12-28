@@ -9,6 +9,7 @@ import '../../../../features/jobs/presentation/screens/karagar_home_screen.dart'
     show KaragarBottomNav;
 import '../../../../features/karagars/presentation/widgets/karagar_avatar.dart';
 import '../../../../features/karagars/data/karagars_provider.dart';
+import '../../../../features/karagars/presentation/widgets/govt_id_document_card.dart';
 
 class SettingsScreen extends ConsumerWidget {
   final String title;
@@ -147,6 +148,12 @@ class SettingsScreen extends ConsumerWidget {
           ],
 
           _sectionTab(Icons.account_circle_outlined, 'Account', isAdmin),
+          if (user?.isKaragar == true &&
+              karagarProfile?.govtIdDocumentUrl?.isNotEmpty == true) ...[
+            const SizedBox(height: 6),
+            GovtIdDocumentCard(url: karagarProfile!.govtIdDocumentUrl!),
+            const SizedBox(height: 16),
+          ],
           _tile(
             Icons.logout_rounded,
             'Sign Out',
