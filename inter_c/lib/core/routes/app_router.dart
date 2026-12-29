@@ -15,6 +15,7 @@ import '../../features/payroll/presentation/screens/karagar_payroll_screen.dart'
 import '../../features/karagars/presentation/screens/karagars_screen.dart';
 import '../../features/karagars/presentation/screens/add_karagar_screen.dart';
 import '../../features/karagars/presentation/screens/karagar_profile_screen.dart';
+import '../../features/karagars/domain/karagar_model.dart';
 import '../../features/treasury/presentation/screens/treasury_screen.dart';
 import '../../features/material_issuance/presentation/screens/issue_gold_screen.dart';
 import '../../features/material_receipts/presentation/screens/receive_gold_screen.dart';
@@ -77,6 +78,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
           path: '/karagars/new', builder: (_, __) => const AddKaragarScreen()),
+      GoRoute(
+        path: '/karagars/:id/edit',
+        builder: (_, state) => AddKaragarScreen(
+          karagar: state.extra! as Karagar,
+        ),
+      ),
       GoRoute(
         path: '/karagars/:id',
         builder: (_, s) =>
@@ -177,12 +184,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
-                path: '/completed-work',
-                builder: (_, __) => const _ExitWrapper(
-                  homeRoute: '/home',
-                  child: CompletedJobsScreen(),
-                ),
-              ),
+        path: '/completed-work',
+        builder: (_, __) => const _ExitWrapper(
+          homeRoute: '/home',
+          child: CompletedJobsScreen(),
+        ),
+      ),
       GoRoute(
         path: '/my-payroll',
         builder: (_, __) => const _ExitWrapper(

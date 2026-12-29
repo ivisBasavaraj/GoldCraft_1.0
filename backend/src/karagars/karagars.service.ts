@@ -22,6 +22,7 @@ export class KaragarsService {
     const skip = (page - 1) * limit;
 
     const filter: Record<string, unknown> = {};
+    filter['isDeleted'] = { $ne: true };
     if (query.search) {
       filter['$or'] = [
         { name: { $regex: query.search, $options: 'i' } },
@@ -48,7 +49,7 @@ export class KaragarsService {
   }
 
   async findOne(id: string) {
-    const karagar = await this.karagarModel.findById(id).lean();
+    const karagar = await this.karagarModel.findOne({ _id: id, isDeleted: { $ne: true } }).lean();
     if (!karagar) throw new NotFoundException('Karagar not found.');
     return this.enrichWithStats(karagar);
   }
@@ -64,7 +65,21 @@ export class KaragarsService {
   }
 
   async update(id: string, dto: UpdateKaragarDto) {
-    const karagar = await this.karagarModel.findByIdAndUpdate(id, dto, { new: true }).lean();
+    const karagar = await this.karagarModel
+      .findOneAndUpdate({ _id: id, isDeleted: { $ne: true } }, dto, { new: true })
+      .lean();
+    if (!karagar) throw new NotFoundException('Karagar not found.');
+    return karagar;
+  }
+
+  async remove(id: string) {
+    const karagar = await this.karagarModel
+      .findOneAndUpdate(
+        { _id: id, isDeleted: { $ne: true } },
+        { isActive: false, isDeleted: true },
+        { new: true },
+      )
+      .lean();
     if (!karagar) throw new NotFoundException('Karagar not found.');
     return karagar;
   }

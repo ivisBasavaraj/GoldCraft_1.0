@@ -1,9 +1,11 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../data/karagars_provider.dart';
 import '../../domain/karagar_model.dart';
 import '../../../auth/domain/auth_provider.dart';
+import '../../../../core/network/dio_client.dart';
 import '../../../../core/theme/colors.dart';
 import '../../../../shared/widgets/gc_states.dart';
 import '../../../../shared/widgets/gc_badge.dart';
@@ -19,6 +21,7 @@ class KaragarsScreen extends ConsumerStatefulWidget {
 
 class _KaragarsScreenState extends ConsumerState<KaragarsScreen> {
   final _searchCtrl = TextEditingController();
+  final Set<String> _locallyDeletedKaragarIds = {};
   String _searchQuery = '';
 
   @override
@@ -39,7 +42,9 @@ class _KaragarsScreenState extends ConsumerState<KaragarsScreen> {
   @override
   Widget build(BuildContext context) {
     final karagarsAsync = ref.watch(karagarsProvider);
-    final isAdmin = ref.watch(authUserProvider).valueOrNull?.isAdmin == true;
+    final user = ref.watch(authUserProvider).valueOrNull;
+    final isAdmin = user?.isAdmin == true;
+    final canManageKaragars = isAdmin || user?.isManager == true;
 
     return GcScaffold(
       isAdmin: isAdmin,
@@ -68,7 +73,11 @@ class _KaragarsScreenState extends ConsumerState<KaragarsScreen> {
                 onRetry: () => ref.invalidate(karagarsProvider),
               ),
               data: (all) {
-                final filtered = _filter(all);
+                final visible = all
+                    .where((karagar) =>
+                        !_locallyDeletedKaragarIds.contains(karagar.id))
+                    .toList();
+                final filtered = _filter(visible);
                 if (filtered.isEmpty) {
                   return const GcEmptyState(
                     icon: Icons.people_outline_rounded,
@@ -80,8 +89,14 @@ class _KaragarsScreenState extends ConsumerState<KaragarsScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                   itemCount: filtered.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 12),
-                  itemBuilder: (_, i) =>
-                      _KaragarCard(karagar: filtered[i], isAdmin: isAdmin),
+                  itemBuilder: (_, i) => _KaragarCard(
+                    karagar: filtered[i],
+                    isAdmin: isAdmin,
+                    canManage: canManageKaragars,
+                    onDelete: (karagar) => setState(
+                      () => _locallyDeletedKaragarIds.add(karagar.id),
+                    ),
+                  ),
                 );
               },
             ),
@@ -104,8 +119,7 @@ class _KaragarsScreenState extends ConsumerState<KaragarsScreen> {
           enabledBorder: InputBorder.none,
           focusedBorder: InputBorder.none,
           filled: false,
-          prefixIcon:
-              const Icon(Icons.search_rounded, color: GcUi.muted),
+          prefixIcon: const Icon(Icons.search_rounded, color: GcUi.muted),
           suffixIcon: _searchQuery.isNotEmpty
               ? IconButton(
                   icon: const Icon(Icons.clear_rounded, size: 18),
@@ -123,13 +137,20 @@ class _KaragarsScreenState extends ConsumerState<KaragarsScreen> {
   }
 }
 
-class _KaragarCard extends StatelessWidget {
+class _KaragarCard extends ConsumerWidget {
   final Karagar karagar;
   final bool isAdmin;
-  const _KaragarCard({required this.karagar, required this.isAdmin});
+  final bool canManage;
+  final ValueChanged<Karagar> onDelete;
+  const _KaragarCard({
+    required this.karagar,
+    required this.isAdmin,
+    required this.canManage,
+    required this.onDelete,
+  });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final accent = karagar.isActive ? GcUi.gold : GcUi.border;
 
     return GestureDetector(
@@ -183,8 +204,9 @@ class _KaragarCard extends StatelessWidget {
                                     ),
                                   ),
                                   GoldCraftBadge(
-                                    label:
-                                        karagar.isActive ? 'Active' : 'Inactive',
+                                    label: karagar.isActive
+                                        ? 'Active'
+                                        : 'Inactive',
                                     type: karagar.isActive
                                         ? GoldCraftBadgeType.success
                                         : GoldCraftBadgeType.neutral,
@@ -219,9 +241,42 @@ class _KaragarCard extends StatelessWidget {
                             ],
                           ),
                         ),
-                        const SizedBox(width: 4),
-                        const Icon(Icons.chevron_right_rounded,
-                            color: GcUi.ink, size: 26),
+                        if (canManage)
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: 'Edit Karagar',
+                                onPressed: () => context.push(
+                                  '/karagars/${karagar.id}/edit',
+                                  extra: karagar,
+                                ),
+                                icon: const Icon(Icons.edit_outlined),
+                                color: GcUi.greenDark,
+                                visualDensity: VisualDensity.compact,
+                                constraints: const BoxConstraints.tightFor(
+                                  width: 36,
+                                  height: 36,
+                                ),
+                                padding: EdgeInsets.zero,
+                              ),
+                              IconButton(
+                                tooltip: 'Delete Karagar',
+                                onPressed: () => _delete(context, ref),
+                                icon: const Icon(Icons.delete_outline_rounded),
+                                color: GcUi.red,
+                                visualDensity: VisualDensity.compact,
+                                constraints: const BoxConstraints.tightFor(
+                                  width: 36,
+                                  height: 36,
+                                ),
+                                padding: EdgeInsets.zero,
+                              ),
+                            ],
+                          )
+                        else
+                          const Icon(Icons.chevron_right_rounded,
+                              color: GcUi.ink, size: 26),
                       ],
                     ),
                   ),
@@ -232,6 +287,46 @@ class _KaragarCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _delete(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete Karagar?'),
+        content: Text(
+          '${karagar.name} will be removed from the Karagar list. Existing jobs and records will be preserved.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: TextButton.styleFrom(foregroundColor: GcUi.red),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    onDelete(karagar);
+
+    try {
+      await ref.read(dioProvider).delete('/karagars/${karagar.id}');
+      ref.invalidate(karagarsProvider);
+      if (context.mounted) gcSnack(context, 'Karagar deleted');
+    } on DioException catch (e) {
+      if (context.mounted) {
+        gcSnack(
+          context,
+          'Removed from this screen, but the server could not delete it: ${mapDioError(e).message}',
+          error: true,
+        );
+      }
+    }
   }
 }
 

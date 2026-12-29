@@ -47,7 +47,7 @@ async function nextEmployeeCode() {
 // GET /karagars
 router.get('/', auth, async (req, res) => {
   try {
-    const filter = {};
+    const filter = { isDeleted: { $ne: true } };
     if (req.query.isActive !== undefined) filter.isActive = req.query.isActive === 'true';
     if (req.query.meltingGroup) filter.meltingGroup = req.query.meltingGroup;
     if (req.query.search) filter.name = { $regex: req.query.search, $options: 'i' };
@@ -69,7 +69,7 @@ router.get('/', auth, async (req, res) => {
 // GET /karagars/:id
 router.get('/:id', auth, async (req, res) => {
   try {
-    const k = await Karagar.findById(req.params.id);
+    const k = await Karagar.findOne({ _id: req.params.id, isDeleted: { $ne: true } });
     if (!k) return res.status(404).json({ message: 'Karagar not found' });
     res.json({ data: k });
   } catch (err) {
@@ -139,26 +139,51 @@ router.post('/', auth, requireRole('admin', 'manager'), registrationUpload.field
 });
 
 // PATCH /karagars/:id
-router.patch('/:id', auth, requireRole('admin', 'manager'), async (req, res) => {
+router.patch(
+  '/:id',
+  auth,
+  requireRole('admin', 'manager'),
+  registrationUpload.fields([
+    { name: 'avatar', maxCount: 1 },
+    { name: 'govtIdDocument', maxCount: 1 },
+  ]),
+  async (req, res) => {
   try {
     const allowed = ['name', 'meltingGroup', 'specialization', 'phone', 'avatarUrl', 'isActive'];
     const update = {};
     allowed.forEach(f => { if (req.body[f] !== undefined) update[f] = req.body[f]; });
+    const avatar = req.files?.avatar?.[0];
+    const govtIdDocument = req.files?.govtIdDocument?.[0];
+    if (avatar) update.avatarUrl = `/uploads/karagars/${avatar.filename}`;
+    if (govtIdDocument) update.govtIdDocumentUrl = `/uploads/karagars/${govtIdDocument.filename}`;
 
-    const k = await Karagar.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
-    if (!k) return res.status(404).json({ message: 'Karagar not found' });
+    const k = await Karagar.findOneAndUpdate(
+      { _id: req.params.id, isDeleted: { $ne: true } },
+      update,
+      { new: true, runValidators: true },
+    );
+    if (!k) {
+      removeUploadedFiles(req.files);
+      return res.status(404).json({ message: 'Karagar not found' });
+    }
     res.json({ data: k });
   } catch (err) {
+    removeUploadedFiles(req.files);
     res.status(400).json({ message: err.message });
   }
-});
+  },
+);
 
-// DELETE /karagars/:id — soft delete (deactivate)
+// DELETE /karagars/:id — hide the Karagar while preserving historical references.
 router.delete('/:id', auth, requireRole('admin', 'manager'), async (req, res) => {
   try {
-    const k = await Karagar.findByIdAndUpdate(req.params.id, { isActive: false }, { new: true });
+    const k = await Karagar.findOneAndUpdate(
+      { _id: req.params.id, isDeleted: { $ne: true } },
+      { isActive: false, isDeleted: true },
+      { new: true },
+    );
     if (!k) return res.status(404).json({ message: 'Karagar not found' });
-    res.json({ data: k, message: 'Karagar deactivated' });
+    res.json({ data: k, message: 'Karagar deleted' });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

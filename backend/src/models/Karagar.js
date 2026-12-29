@@ -9,6 +9,7 @@ const karagarSchema = new mongoose.Schema({
   avatarUrl: String,
   govtIdDocumentUrl: String,
   isActive: { type: Boolean, default: true },
+  isDeleted: { type: Boolean, default: false },
   totalIssuedGrams: { type: Number, default: 0 },
   totalReturnedGrams: { type: Number, default: 0 },
   activeJobCount: { type: Number, default: 0 },

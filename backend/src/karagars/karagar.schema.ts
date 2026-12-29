@@ -26,6 +26,9 @@ export class Karagar {
   @Prop({ default: true })
   isActive: boolean;
 
+  @Prop({ default: false, index: true })
+  isDeleted: boolean;
+
   // Linked user account (optional — karagar may not have app login)
   @Prop({ type: Types.ObjectId, ref: 'User', sparse: true })
   userId?: Types.ObjectId;
