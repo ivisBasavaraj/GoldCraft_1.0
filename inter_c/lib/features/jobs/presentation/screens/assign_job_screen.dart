@@ -131,7 +131,7 @@ class _AssignJobScreenState extends ConsumerState<AssignJobScreen> {
               maxLength: 100,
               decoration: GcUi.input(
                 label: 'Melting Range',
-                hint: 'e.g. 850-950°C',
+                hint: 'e.g. 850-950',
                 icon: Icons.thermostat_outlined,
               ),
             ),

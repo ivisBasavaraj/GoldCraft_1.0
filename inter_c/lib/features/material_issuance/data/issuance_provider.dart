@@ -95,6 +95,22 @@ class IssuanceRepository {
       throw mapDioError(e);
     }
   }
+
+  Future<void> requestReverification(String issuanceId) async {
+    try {
+      await _dio.post('/material-issuance/$issuanceId/reverify');
+    } on DioException catch (e) {
+      throw mapDioError(e);
+    }
+  }
+
+  Future<void> deleteIssuance(String issuanceId) async {
+    try {
+      await _dio.delete('/material-issuance/$issuanceId');
+    } on DioException catch (e) {
+      throw mapDioError(e);
+    }
+  }
 }
 
 final issuanceRepositoryProvider = Provider<IssuanceRepository>(

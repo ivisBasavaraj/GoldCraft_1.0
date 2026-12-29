@@ -21,7 +21,9 @@ import '../../../../shared/widgets/scale_camera_screen.dart';
 // change ONLY these two functions.
 // ─────────────────────────────────────────────────────────────────────────────
 bool _issuanceVerified(MaterialIssuance i) =>
-    i.verificationStatus == 'Verified' || i.karagarVerified;
+    i.verificationStatus != 'Rejected' &&
+    i.verificationStatus != 'Reverification' &&
+    (i.verificationStatus == 'Verified' || i.karagarVerified);
 bool _receiptVerified(MaterialReceipt r) => r.karagarVerified;
 
 bool _issuanceNeedsVerification(MaterialIssuance i) =>
@@ -420,17 +422,14 @@ class _JobDetailViewState extends ConsumerState<_JobDetailView> {
                 icon: Icons.person_outline_rounded),
             _infoRow('Due Date', DateFormat('d MMM yyyy').format(job.dueDate),
                 icon: Icons.calendar_today_outlined),
-            if (job.meltingRange?.trim().isNotEmpty == true)
-              _infoRow('Melting Range', job.meltingRange!.trim(),
-                  icon: Icons.thermostat_outlined),
             if (job.notes != null)
               _infoRow('Notes', job.notes!, icon: Icons.notes_rounded),
             _infoRow(
-                'Melting Rate',
-                job.meltingRate?.trim().isNotEmpty == true
-                    ? job.meltingRate!.trim()
+                'Melting Range',
+                job.meltingRange?.trim().isNotEmpty == true
+                    ? job.meltingRange!.trim()
                     : 'NA',
-                icon: Icons.local_fire_department_outlined),
+                icon: Icons.thermostat_outlined),
           ]),
           const SizedBox(height: 22),
 
@@ -487,6 +486,8 @@ class _JobDetailViewState extends ConsumerState<_JobDetailView> {
                     jobId: job.id,
                     kind: _TxKind.issuance,
                     canVerify: isKaragar,
+                    canRequestReverification: !isKaragar,
+                    canDeleteIssuance: !isKaragar,
                     showOcrEvidence: true,
                     items: items
                         .map((i) => _TxRow(
@@ -523,6 +524,8 @@ class _JobDetailViewState extends ConsumerState<_JobDetailView> {
                     jobId: job.id,
                     kind: _TxKind.receipt,
                     canVerify: isKaragar,
+                    canRequestReverification: false,
+                    canDeleteIssuance: false,
                     showOcrEvidence: true,
                     items: items
                         .map((i) => _TxRow(
@@ -974,12 +977,16 @@ class _TxTable extends ConsumerWidget {
   final String jobId;
   final _TxKind kind;
   final bool canVerify;
+  final bool canRequestReverification;
+  final bool canDeleteIssuance;
   final List<_TxRow> items;
   final bool showOcrEvidence;
   const _TxTable({
     required this.jobId,
     required this.kind,
     required this.canVerify,
+    required this.canRequestReverification,
+    required this.canDeleteIssuance,
     required this.items,
     this.showOcrEvidence = false,
   });
@@ -988,6 +995,30 @@ class _TxTable extends ConsumerWidget {
     if (r.reversed) {
       return const GcPill(
           label: 'REVERSED', fg: GcUi.muted, bg: GcUi.ivory);
+    }
+    if (r.verificationStatus == 'Reverification' && !canVerify) {
+      return const GcPill(
+        label: 'REVERIFICATION',
+        fg: GcUi.goldDark,
+        bg: GcUi.goldTint,
+      );
+    }
+    if (r.verificationStatus == 'Rejected') {
+      return Row(mainAxisSize: MainAxisSize.min, children: [
+        const GcPill(label: 'REJECTED', fg: GcUi.red, bg: GcUi.redTint),
+        if (canRequestReverification) ...[
+          const SizedBox(width: 4),
+          TextButton(
+            onPressed: () => _requestReverification(context, ref, r),
+            style: TextButton.styleFrom(
+              minimumSize: Size.zero,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: const Text('Reverify'),
+          ),
+        ],
+      ]);
     }
     if (r.verified) {
       return const GcPill(label: 'VERIFIED', fg: GcUi.green, bg: GcUi.greenTint);
@@ -1069,6 +1100,80 @@ class _TxTable extends ConsumerWidget {
     );
   }
 
+  Future<void> _requestReverification(
+      BuildContext context, WidgetRef ref, _TxRow row) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Request re-verification?'),
+        content: Text(
+          'Return transaction ${row.txId} to the Karagar for another verification attempt?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Reverify'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    try {
+      await ref
+          .read(issuanceRepositoryProvider)
+          .requestReverification(row.recordId);
+      ref.invalidate(issuancesProvider(jobId));
+      ref.invalidate(myIssuancesProvider(jobId));
+      if (context.mounted) {
+        gcSnack(context, 'Re-verification requested for the Karagar');
+      }
+    } catch (e) {
+      if (context.mounted) gcSnack(context, e.toString(), error: true);
+    }
+  }
+
+  Future<void> _deleteIssuance(
+      BuildContext context, WidgetRef ref, _TxRow row) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete issued gold?'),
+        content: Text(
+          'Delete transaction ${row.txId} (${row.weightGrams.toStringAsFixed(3)} g)? This action cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: TextButton.styleFrom(foregroundColor: GcUi.red),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    try {
+      await ref
+          .read(issuanceRepositoryProvider)
+          .deleteIssuance(row.recordId);
+      ref.invalidate(issuancesProvider(jobId));
+      ref.invalidate(myIssuancesProvider(jobId));
+      ref.invalidate(jobProvider(jobId));
+      if (context.mounted) gcSnack(context, 'Issued gold deleted');
+    } catch (e) {
+      if (context.mounted) gcSnack(context, e.toString(), error: true);
+    }
+  }
+
   Future<void> _setManualVerification(BuildContext context, WidgetRef ref,
       _TxRow row, String status) async {
     final confirmed = await showDialog<bool>(
@@ -1145,6 +1250,8 @@ class _TxTable extends ConsumerWidget {
                 const DataColumn(label: Text('MANUAL VERIFICATION')),
               const DataColumn(label: Text('DATE')),
               const DataColumn(label: Text('TIME')),
+              if (kind == _TxKind.issuance && canDeleteIssuance)
+                const DataColumn(label: Text('DELETE')),
             ],
             rows: items.map((r) {
               final color = r.isDebit ? GcUi.goldDark : GcUi.green;
@@ -1185,6 +1292,16 @@ class _TxTable extends ConsumerWidget {
                         const TextStyle(fontSize: 11, color: GcUi.muted))),
                   DataCell(Text(timeFmt.format(r.dateTime),
                       style: const TextStyle(fontSize: 11, color: GcUi.hint))),
+                  if (kind == _TxKind.issuance && canDeleteIssuance)
+                    DataCell(
+                      IconButton(
+                        tooltip: 'Delete issued gold',
+                        onPressed: () => _deleteIssuance(context, ref, r),
+                        icon: const Icon(Icons.delete_outline_rounded,
+                            color: GcUi.red, size: 20),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ),
                 ],
               );
             }).toList(),
