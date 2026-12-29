@@ -425,6 +425,12 @@ class _JobDetailViewState extends ConsumerState<_JobDetailView> {
                   icon: Icons.thermostat_outlined),
             if (job.notes != null)
               _infoRow('Notes', job.notes!, icon: Icons.notes_rounded),
+            _infoRow(
+                'Melting Rate',
+                job.meltingRate?.trim().isNotEmpty == true
+                    ? job.meltingRate!.trim()
+                    : 'NA',
+                icon: Icons.local_fire_department_outlined),
           ]),
           const SizedBox(height: 22),
 
@@ -984,8 +990,7 @@ class _TxTable extends ConsumerWidget {
           label: 'REVERSED', fg: GcUi.muted, bg: GcUi.ivory);
     }
     if (r.verified) {
-      return const GcPill(
-          label: 'VERIFIED', fg: GcUi.green, bg: GcUi.greenTint);
+      return const GcPill(label: 'VERIFIED', fg: GcUi.green, bg: GcUi.greenTint);
     }
     if (!canVerify) {
       return const GcPill(label: 'PENDING', fg: GcUi.red, bg: GcUi.redTint);
@@ -1014,24 +1019,54 @@ class _TxTable extends ConsumerWidget {
     );
   }
 
-  Widget _manualVerificationCell(BuildContext context, WidgetRef ref, _TxRow r) {
+  Widget _manualVerificationCell(
+      BuildContext context, WidgetRef ref, _TxRow r) {
     if (r.reversed) return const Text('—');
     if (r.verificationStatus == 'Verified') {
-      return const GcPill(label: 'VERIFIED', fg: GcUi.green, bg: GcUi.greenTint);
+      return const GcPill(
+          label: 'VERIFIED', fg: GcUi.green, bg: GcUi.greenTint);
     }
     if (r.verificationStatus == 'Rejected') {
       return const GcPill(label: 'REJECTED', fg: GcUi.red, bg: GcUi.redTint);
     }
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      TextButton(
-        onPressed: () => _setManualVerification(context, ref, r, 'Verified'),
-        child: const Text('Verify'),
-      ),
-      TextButton(
-        onPressed: () => _setManualVerification(context, ref, r, 'Rejected'),
-        child: const Text('Reject'),
-      ),
-    ]);
+    return Center(
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        IconButton(
+          tooltip: 'Verify',
+          onPressed: () => _setManualVerification(context, ref, r, 'Verified'),
+          icon: Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: GcUi.green, width: 2),
+            ),
+            child: const Icon(Icons.check, size: 18),
+          ),
+          color: GcUi.green,
+          visualDensity: VisualDensity.compact,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+        ),
+        IconButton(
+          tooltip: 'Reject',
+          onPressed: () => _setManualVerification(context, ref, r, 'Rejected'),
+          icon: Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: GcUi.red, width: 2),
+            ),
+            child: const Icon(Icons.close, size: 18),
+          ),
+          color: GcUi.red,
+          visualDensity: VisualDensity.compact,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+        ),
+      ]),
+    );
   }
 
   Future<void> _setManualVerification(BuildContext context, WidgetRef ref,
@@ -1146,8 +1181,8 @@ class _TxTable extends ConsumerWidget {
                   if (hasManualVerification)
                     DataCell(_manualVerificationCell(context, ref, r)),
                   DataCell(Text(dateFmt.format(r.dateTime),
-                      style:
-                          const TextStyle(fontSize: 11, color: GcUi.muted))),
+                    style:
+                        const TextStyle(fontSize: 11, color: GcUi.muted))),
                   DataCell(Text(timeFmt.format(r.dateTime),
                       style: const TextStyle(fontSize: 11, color: GcUi.hint))),
                 ],

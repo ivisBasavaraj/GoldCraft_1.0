@@ -10,6 +10,7 @@ class Job {
   final String karagarId;
   final String karagarName;
   final String? meltingRange;
+  final String? meltingRate;
   final double issuedWeightGrams;
   final double returnedWeightGrams;
   final String? notes;
@@ -28,6 +29,7 @@ class Job {
     required this.karagarId,
     required this.karagarName,
     this.meltingRange,
+    this.meltingRate,
     required this.issuedWeightGrams,
     required this.returnedWeightGrams,
     this.notes,
@@ -69,6 +71,7 @@ class Job {
       karagarId: toStr(json['karagarId']),
       karagarName: json['karagarName'] as String,
       meltingRange: json['meltingRange'] as String?,
+      meltingRate: json['meltingRate']?.toString(),
       issuedWeightGrams: (json['issuedWeightGrams'] as num? ?? 0).toDouble(),
       returnedWeightGrams: (json['returnedWeightGrams'] as num? ?? 0).toDouble(),
       notes: json['notes'] as String?,

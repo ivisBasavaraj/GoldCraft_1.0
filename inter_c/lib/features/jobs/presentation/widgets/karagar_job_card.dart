@@ -166,7 +166,7 @@ class KaragarJobCard extends StatelessWidget {
           Container(width: 1, height: 40, color: GoldCraftColors.divider),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.only(left: 20),
+              padding: const EdgeInsets.only(left: 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -187,6 +187,37 @@ class KaragarJobCard extends StatelessWidget {
                       color: isOverdue
                           ? GoldCraftColors.softRedText
                           : GoldCraftColors.charcoal,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Container(width: 1, height: 40, color: GoldCraftColors.divider),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(left: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Melting Rate',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: GoldCraftColors.textSecondary,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    job.meltingRate?.trim().isNotEmpty == true
+                        ? job.meltingRate!.trim()
+                        : 'NA',
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                      color: GoldCraftColors.charcoal,
                       letterSpacing: -0.5,
                     ),
                   ),
