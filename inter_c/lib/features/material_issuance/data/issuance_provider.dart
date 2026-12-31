@@ -104,9 +104,15 @@ class IssuanceRepository {
     }
   }
 
-  Future<void> deleteIssuance(String issuanceId) async {
+  Future<void> deleteIssuance(
+    String issuanceId, {
+    required String reason,
+  }) async {
     try {
-      await _dio.delete('/material-issuance/$issuanceId');
+      await _dio.delete(
+        '/material-issuance/$issuanceId',
+        data: {'reason': reason.trim()},
+      );
     } on DioException catch (e) {
       throw mapDioError(e);
     }

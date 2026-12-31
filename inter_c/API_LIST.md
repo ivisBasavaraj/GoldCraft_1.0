@@ -43,6 +43,7 @@ Protected endpoints require `Authorization: Bearer <accessToken>`. This is the c
 - `GET /material-issuance/my`
 - `POST /material-issuance`
 - `POST /material-issuance/:issuanceId/verify-ocr`
+- `DELETE /material-issuance/:issuanceId` — requires a non-empty `reason` in the JSON body
 
 ## Material Receipts
 

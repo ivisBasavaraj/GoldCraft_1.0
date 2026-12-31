@@ -167,8 +167,7 @@ Future<void> _showOcrMismatchDialog(
         _mismatchReading('Manager OCR', grams(managerReading)),
         _mismatchReading('Your OCR', grams(karagarReading)),
         const Divider(height: 24, color: GcUi.border),
-        _mismatchReading('Difference', grams(difference),
-            valueColor: GcUi.red),
+        _mismatchReading('Difference', grams(difference), valueColor: GcUi.red),
         _mismatchReading('Allowed tolerance', grams(tolerance)),
         const SizedBox(height: 12),
         Text(fallbackMessage,
@@ -281,8 +280,8 @@ class _JobDetailViewState extends ConsumerState<_JobDetailView> {
           Text(
             '$total transaction${total == 1 ? '' : 's'} waiting for your verification.',
             textAlign: TextAlign.center,
-            style: const TextStyle(
-                fontWeight: FontWeight.w700, color: GcUi.ink),
+            style:
+                const TextStyle(fontWeight: FontWeight.w700, color: GcUi.ink),
           ),
           const SizedBox(height: 12),
           if (issued > 0) _mismatchReading('Gold issued', '$issued pending'),
@@ -337,10 +336,7 @@ class _JobDetailViewState extends ConsumerState<_JobDetailView> {
     final showAlert = isKaragar && workStarted && pendingTotal > 0;
 
     // One-time popup after work has started and data is loaded.
-    if (showAlert &&
-        !_promptShown &&
-        issuances != null &&
-        receipts != null) {
+    if (showAlert && !_promptShown && issuances != null && receipts != null) {
       _promptShown = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
@@ -627,10 +623,10 @@ class _JobDetailViewState extends ConsumerState<_JobDetailView> {
               color: bg,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(color: GcUi.border)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(label,
-                style:
-                    TextStyle(fontSize: 11, color: fg.withOpacity(0.8))),
+                style: TextStyle(fontSize: 11, color: fg.withOpacity(0.8))),
             const SizedBox(height: 4),
             FittedBox(
               fit: BoxFit.scaleDown,
@@ -743,7 +739,8 @@ class _VerificationLegend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget dot(Color c, String label) => Row(mainAxisSize: MainAxisSize.min, children: [
+    Widget dot(Color c, String label) =>
+        Row(mainAxisSize: MainAxisSize.min, children: [
           Container(
             width: 12,
             height: 12,
@@ -790,8 +787,8 @@ class _ActionButton extends StatelessWidget {
           shape: const StadiumBorder(),
           backgroundColor: filled ? GcUi.greenDark : Colors.white,
           foregroundColor: filled ? Colors.white : GcUi.goldDark,
-          side:
-              BorderSide(color: filled ? GcUi.greenDark : GcUi.gold, width: 1.4),
+          side: BorderSide(
+              color: filled ? GcUi.greenDark : GcUi.gold, width: 1.4),
           textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
         ),
       ),
@@ -993,8 +990,7 @@ class _TxTable extends ConsumerWidget {
 
   Widget _verificationCell(BuildContext context, WidgetRef ref, _TxRow r) {
     if (r.reversed) {
-      return const GcPill(
-          label: 'REVERSED', fg: GcUi.muted, bg: GcUi.ivory);
+      return const GcPill(label: 'REVERSED', fg: GcUi.muted, bg: GcUi.ivory);
     }
     if (r.verificationStatus == 'Reverification' && !canVerify) {
       return const GcPill(
@@ -1021,7 +1017,8 @@ class _TxTable extends ConsumerWidget {
       ]);
     }
     if (r.verified) {
-      return const GcPill(label: 'VERIFIED', fg: GcUi.green, bg: GcUi.greenTint);
+      return const GcPill(
+          label: 'VERIFIED', fg: GcUi.green, bg: GcUi.greenTint);
     }
     if (!canVerify) {
       return const GcPill(label: 'PENDING', fg: GcUi.red, bg: GcUi.redTint);
@@ -1139,32 +1136,66 @@ class _TxTable extends ConsumerWidget {
 
   Future<void> _deleteIssuance(
       BuildContext context, WidgetRef ref, _TxRow row) async {
-    final confirmed = await showDialog<bool>(
+    final formKey = GlobalKey<FormState>();
+    var deletionReason = '';
+    String? reason;
+    reason = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Delete issued gold?'),
-        content: Text(
-          'Delete transaction ${row.txId} (${row.weightGrams.toStringAsFixed(3)} g)? This action cannot be undone.',
+        content: Form(
+          key: formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Delete transaction ${row.txId} '
+                  '(${row.weightGrams.toStringAsFixed(3)} g)? '
+                  'This action cannot be undone.',
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  autofocus: true,
+                  maxLines: 3,
+                  decoration: const InputDecoration(
+                    labelText: 'Reason for deletion',
+                    hintText: 'e.g. Issued against the wrong job',
+                    border: OutlineInputBorder(),
+                  ),
+                  onChanged: (value) => deletionReason = value,
+                  validator: (value) => value == null || value.trim().isEmpty
+                      ? 'Deletion reason is required'
+                      : null,
+                ),
+              ],
+            ),
+          ),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
+            onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Cancel'),
           ),
           TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
+            onPressed: () {
+              if (formKey.currentState!.validate()) {
+                Navigator.pop(dialogContext, deletionReason.trim());
+              }
+            },
             style: TextButton.styleFrom(foregroundColor: GcUi.red),
             child: const Text('Delete'),
           ),
         ],
       ),
     );
-    if (confirmed != true || !context.mounted) return;
+    if (reason == null || !context.mounted) return;
 
     try {
       await ref
           .read(issuanceRepositoryProvider)
-          .deleteIssuance(row.recordId);
+          .deleteIssuance(row.recordId, reason: reason);
       ref.invalidate(issuancesProvider(jobId));
       ref.invalidate(myIssuancesProvider(jobId));
       ref.invalidate(jobProvider(jobId));
@@ -1174,16 +1205,21 @@ class _TxTable extends ConsumerWidget {
     }
   }
 
-  Future<void> _setManualVerification(BuildContext context, WidgetRef ref,
-      _TxRow row, String status) async {
+  Future<void> _setManualVerification(
+      BuildContext context, WidgetRef ref, _TxRow row, String status) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text('$status issued gold?'),
-        content: Text('Mark ${row.weightGrams.toStringAsFixed(3)} g as $status without OCR verification?'),
+        content: Text(
+            'Mark ${row.weightGrams.toStringAsFixed(3)} g as $status without OCR verification?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(status)),
+          TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(status)),
         ],
       ),
     );
@@ -1205,7 +1241,7 @@ class _TxTable extends ConsumerWidget {
 
   Color _rowColor(_TxRow r) {
     if (r.reversed) return Colors.white;
-    return r.verified ? _verifiedRowColor : _unverifiedRowColor;
+w    return r.verified ? _verifiedRowColor : _unverifiedRowColor;
   }
 
   @override
@@ -1288,8 +1324,7 @@ class _TxTable extends ConsumerWidget {
                   if (hasManualVerification)
                     DataCell(_manualVerificationCell(context, ref, r)),
                   DataCell(Text(dateFmt.format(r.dateTime),
-                    style:
-                        const TextStyle(fontSize: 11, color: GcUi.muted))),
+                      style: const TextStyle(fontSize: 11, color: GcUi.muted))),
                   DataCell(Text(timeFmt.format(r.dateTime),
                       style: const TextStyle(fontSize: 11, color: GcUi.hint))),
                   if (kind == _TxKind.issuance && canDeleteIssuance)

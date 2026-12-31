@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/dio_client.dart';
@@ -35,6 +36,10 @@ class AuthRepository {
       );
       return (user: user, tokens: tokens);
     } on DioException catch (e) {
+      debugPrint(
+        'Login failed: HTTP ${e.response?.statusCode ?? 'no response'}; '
+        'response body: ${e.response?.data ?? '<empty>'}',
+      );
       throw mapDioError(e);
     }
   }
