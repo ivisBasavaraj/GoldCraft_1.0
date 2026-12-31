@@ -1241,7 +1241,7 @@ class _TxTable extends ConsumerWidget {
 
   Color _rowColor(_TxRow r) {
     if (r.reversed) return Colors.white;
-w    return r.verified ? _verifiedRowColor : _unverifiedRowColor;
+    return r.verified ? _verifiedRowColor : _unverifiedRowColor;
   }
 
   @override
