@@ -68,7 +68,8 @@ class _AssignJobScreenState extends ConsumerState<AssignJobScreen> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-    if (_selectedKaragarId == null) {
+    final karagarId = _selectedKaragarId;
+    if (karagarId == null) {
       gcSnack(context, 'Please select a karagar', error: true);
       return;
     }
@@ -77,7 +78,7 @@ class _AssignJobScreenState extends ConsumerState<AssignJobScreen> {
       final dio = ref.read(dioProvider);
       await dio.post('/jobs', data: {
         'title': _titleCtrl.text.trim(),
-        'karagarId': _selectedKaragarId,
+        'karagarId': karagarId,
         'dueDate': _dueDate.toIso8601String(),
         if (_meltingRangeCtrl.text.trim().isNotEmpty)
           'meltingRange': _meltingRangeCtrl.text.trim(),
@@ -85,6 +86,7 @@ class _AssignJobScreenState extends ConsumerState<AssignJobScreen> {
       });
       if (!mounted) return;
       ref.invalidate(allJobsProvider(null));
+      ref.invalidate(jobsByKaragarProvider(karagarId));
       gcSnack(context, 'Job assigned successfully');
       context.pop();
     } on DioException catch (e) {
@@ -125,7 +127,6 @@ class _AssignJobScreenState extends ConsumerState<AssignJobScreen> {
                   (v == null || v.trim().isEmpty) ? 'Required' : null,
             ),
             const SizedBox(height: 20),
-
             TextFormField(
               controller: _meltingRangeCtrl,
               maxLength: 100,
@@ -136,7 +137,6 @@ class _AssignJobScreenState extends ConsumerState<AssignJobScreen> {
               ),
             ),
             const SizedBox(height: 20),
-
             const GcSectionLabel('Due Date'),
             InkWell(
               borderRadius: BorderRadius.circular(16),
@@ -170,7 +170,6 @@ class _AssignJobScreenState extends ConsumerState<AssignJobScreen> {
               ),
             ),
             const SizedBox(height: 20),
-
             const GcSectionLabel('Assign To'),
             locked
                 // Locked — came from karagar profile
@@ -205,8 +204,7 @@ class _AssignJobScreenState extends ConsumerState<AssignJobScreen> {
                     loading: () => const GcLoadingIndicator(),
                     error: (e, _) => GcErrorState(message: e.toString()),
                     data: (karagars) {
-                      final active =
-                          karagars.where((k) => k.isActive).toList();
+                      final active = karagars.where((k) => k.isActive).toList();
                       return DropdownButtonFormField<String>(
                         value: _selectedKaragarId,
                         isExpanded: true,
@@ -227,7 +225,6 @@ class _AssignJobScreenState extends ConsumerState<AssignJobScreen> {
                     },
                   ),
             const SizedBox(height: 20),
-
             const GcSectionLabel('Notes (optional)'),
             TextFormField(
               controller: _notesCtrl,
@@ -235,7 +232,6 @@ class _AssignJobScreenState extends ConsumerState<AssignJobScreen> {
               decoration: GcUi.input(hint: 'Any instructions...'),
             ),
             const SizedBox(height: 32),
-
             GcPrimaryButton(
               label: 'Assign Job',
               icon: Icons.assignment_turned_in_outlined,
